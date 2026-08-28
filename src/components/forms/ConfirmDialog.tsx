@@ -11,7 +11,7 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ArchiveIcon } from "lucide-react";
+import { ArchiveIcon, type LucideIcon } from "lucide-react";
 
 type Props = {
   open: boolean;
@@ -19,6 +19,7 @@ type Props = {
   title: string;
   description: string;
   confirmLabel?: string;
+  icon?: LucideIcon;
   onConfirm: () => void | Promise<void>;
 };
 
@@ -28,6 +29,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = "Archive",
+  icon: Icon = ArchiveIcon,
   onConfirm,
 }: Props) {
   return (
@@ -35,7 +37,7 @@ export function ConfirmDialog({
       <AlertDialogContent size="sm">
         <AlertDialogHeader>
           <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
-            <ArchiveIcon />
+            <Icon />
           </AlertDialogMedia>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>

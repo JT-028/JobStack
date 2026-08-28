@@ -11,7 +11,7 @@ export default async function AdminUsersPage() {
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">Users</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Manage job hunters and admins. Ban accounts that should not sign in.
+          Manage job hunters and admins. Ban or permanently delete accounts that should not keep access.
         </p>
       </div>
       <UsersAdminTable currentUserId={admin.id} />

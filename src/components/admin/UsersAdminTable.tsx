@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmDialog } from "@/components/forms/ConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,8 +24,8 @@ import { authClient } from "@/lib/auth-client";
 import { formatLocalDate } from "@/lib/format";
 import { ROLE_LABELS, ROLES, isAdminRole, type AppRole } from "@/lib/roles";
 import { useQuery } from "@tanstack/react-query";
-import { MoreHorizontal, Search } from "lucide-react";
-import { useState } from "react";
+import { Ban, MoreHorizontal, Search, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 type AdminUser = {
@@ -37,6 +38,11 @@ type AdminUser = {
   createdAt: Date | string;
 };
 
+type PendingAction = {
+  type: "ban" | "unban" | "delete";
+  user: AdminUser;
+};
+
 const PAGE_SIZE = 20;
 
 export function UsersAdminTable({ currentUserId }: { currentUserId: string }) {
@@ -44,6 +50,7 @@ export function UsersAdminTable({ currentUserId }: { currentUserId: string }) {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingAction | null>(null);
 
   const { data, isLoading, isFetching, refetch, error } = useQuery({
     queryKey: ["admin-users", offset, query],
@@ -82,6 +89,44 @@ export function UsersAdminTable({ currentUserId }: { currentUserId: string }) {
   const page = Math.floor(offset / PAGE_SIZE) + 1;
   const showSkeleton = isLoading && !data;
 
+  const dialogCopy = useMemo(() => {
+    if (!pending) {
+      return {
+        title: "",
+        description: "",
+        confirmLabel: "Confirm",
+        icon: Ban,
+      };
+    }
+
+    const label = pending.user.name || pending.user.email;
+
+    if (pending.type === "ban") {
+      return {
+        title: `Ban ${label}?`,
+        description: `${pending.user.email} will not be able to sign in until an admin unbans the account.`,
+        confirmLabel: "Ban user",
+        icon: Ban,
+      };
+    }
+
+    if (pending.type === "unban") {
+      return {
+        title: `Unban ${label}?`,
+        description: `${pending.user.email} will be able to sign in again.`,
+        confirmLabel: "Unban user",
+        icon: Ban,
+      };
+    }
+
+    return {
+      title: `Delete ${label}?`,
+      description: `This permanently deletes ${pending.user.email} and all of their job applications, tags, and activity. This cannot be undone.`,
+      confirmLabel: "Delete user",
+      icon: Trash2,
+    };
+  }, [pending]);
+
   async function setRole(userId: string, role: AppRole) {
     setBusyId(userId);
     const result = await authClient.admin.setRole({ userId, role });
@@ -119,6 +164,34 @@ export function UsersAdminTable({ currentUserId }: { currentUserId: string }) {
     }
     toast.success("User unbanned");
     await refetch();
+  }
+
+  async function deleteUser(userId: string) {
+    setBusyId(userId);
+    const result = await authClient.admin.removeUser({ userId });
+    setBusyId(null);
+    if (result.error) {
+      toast.error(result.error.message ?? "Could not delete user");
+      return;
+    }
+    toast.success("User deleted");
+    await refetch();
+  }
+
+  async function confirmPendingAction() {
+    if (!pending) return;
+    const { type, user } = pending;
+    setPending(null);
+
+    if (type === "ban") {
+      await banUser(user.id);
+      return;
+    }
+    if (type === "unban") {
+      await unbanUser(user.id);
+      return;
+    }
+    await deleteUser(user.id);
   }
 
   return (
@@ -239,7 +312,7 @@ export function UsersAdminTable({ currentUserId }: { currentUserId: string }) {
                           {user.banned ? (
                             <DropdownMenuItem
                               disabled={busy || self}
-                              onClick={() => void unbanUser(user.id)}
+                              onClick={() => setPending({ type: "unban", user })}
                             >
                               Unban user
                             </DropdownMenuItem>
@@ -247,11 +320,18 @@ export function UsersAdminTable({ currentUserId }: { currentUserId: string }) {
                             <DropdownMenuItem
                               variant="destructive"
                               disabled={busy || self}
-                              onClick={() => void banUser(user.id)}
+                              onClick={() => setPending({ type: "ban", user })}
                             >
                               Ban user
                             </DropdownMenuItem>
                           )}
+                          <DropdownMenuItem
+                            variant="destructive"
+                            disabled={busy || self}
+                            onClick={() => setPending({ type: "delete", user })}
+                          >
+                            Delete user
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -291,6 +371,18 @@ export function UsersAdminTable({ currentUserId }: { currentUserId: string }) {
           </Button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(open) => {
+          if (!open) setPending(null);
+        }}
+        title={dialogCopy.title}
+        description={dialogCopy.description}
+        confirmLabel={dialogCopy.confirmLabel}
+        icon={dialogCopy.icon}
+        onConfirm={confirmPendingAction}
+      />
     </div>
   );
 }
