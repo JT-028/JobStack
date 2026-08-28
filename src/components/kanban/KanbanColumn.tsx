@@ -25,6 +25,29 @@ type Props = {
   onArchive: (application: Application) => void;
 };
 
+function isCollapseChromeClick(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  // Cards, buttons, links, inputs, drag handles — never collapse.
+  if (
+    target.closest(
+      [
+        "button",
+        "a",
+        "input",
+        "textarea",
+        "select",
+        "[role='button']",
+        "[data-slot='kanban-item']",
+        "[data-slot='kanban-item-handle']",
+        "[data-slot='kanban-column-handle']",
+      ].join(","),
+    )
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export function KanbanColumn({
   status,
   applications,
@@ -61,7 +84,13 @@ export function KanbanColumn({
       value={status}
       className="h-full min-h-[32rem] w-[280px] shrink-0"
     >
-      <div className="flex h-full min-h-[32rem] flex-col rounded-xl bg-muted/60 p-2">
+      <div
+        className="group flex h-full min-h-[32rem] cursor-pointer flex-col rounded-xl bg-muted/60 p-2"
+        onClick={(event) => {
+          if (!isCollapseChromeClick(event.target)) return;
+          onToggle();
+        }}
+      >
         <header className="mb-2 flex items-center gap-2 px-1 py-1">
           <Icon className={cn("size-4 shrink-0", iconClass)} />
           <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
@@ -76,6 +105,12 @@ export function KanbanColumn({
             variant="ghost"
             onClick={onToggle}
             aria-label={`Collapse ${STATUS_LABELS[status]}`}
+            className={cn(
+              "opacity-0 transition-opacity",
+              "pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100",
+              "focus-visible:pointer-events-auto focus-visible:opacity-100",
+              "group-focus-within:pointer-events-auto group-focus-within:opacity-100",
+            )}
           >
             <ChevronsLeft />
           </Button>

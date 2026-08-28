@@ -44,3 +44,13 @@ for (const [size, name, maskable] of sizes) {
 
   console.log("wrote", name);
 }
+
+// App Router tab icon (preferred over legacy favicon.ico)
+const appIconPath = path.resolve("src/app/icon.png");
+await sharp(path.join(dir, "favicon-32.png")).resize(32, 32).png().toFile(appIconPath);
+console.log("wrote", appIconPath);
+
+// Replace Next default favicon.ico with a PNG-compatible 32px mark (browsers accept it)
+const faviconPath = path.resolve("src/app/favicon.ico");
+await sharp(path.join(dir, "favicon-32.png")).resize(32, 32).png().toFile(faviconPath);
+console.log("wrote", faviconPath);
