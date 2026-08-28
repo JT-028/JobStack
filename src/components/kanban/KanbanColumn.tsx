@@ -1,75 +1,118 @@
 "use client";
 
+import { Badge } from "@/components/reui/badge";
+import {
+  KanbanColumn as ReuiKanbanColumn,
+  KanbanColumnContent,
+  KanbanColumnHandle,
+} from "@/components/reui/kanban";
+import { Button } from "@/components/ui/button";
 import { STATUS_LABELS, type JobStatus } from "@/lib/statuses";
 import type { Application } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { useDroppable } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { AddCardButton } from "./AddCardButton";
+import { ChevronsLeft, GripVertical, Plus } from "lucide-react";
 import { KanbanCard } from "./KanbanCard";
+import { STATUS_ICON, STATUS_ICON_CLASS } from "./status-meta";
 
 type Props = {
   status: JobStatus;
   applications: Application[];
-  disabled?: boolean;
+  collapsed?: boolean;
+  isOverlay?: boolean;
+  onToggle: () => void;
   onAdd: () => void;
   onEdit: (application: Application) => void;
   onArchive: (application: Application) => void;
-  onMove?: (application: Application) => void;
 };
 
 export function KanbanColumn({
   status,
   applications,
-  disabled,
+  collapsed,
+  isOverlay,
+  onToggle,
   onAdd,
   onEdit,
   onArchive,
-  onMove,
 }: Props) {
-  const { setNodeRef, isOver } = useDroppable({ id: status });
+  const Icon = STATUS_ICON[status];
+  const iconClass = STATUS_ICON_CLASS[status];
+
+  if (collapsed) {
+    return (
+      <ReuiKanbanColumn value={status} className="h-full min-h-[32rem] w-12 shrink-0">
+        <KanbanColumnHandle
+          className="flex h-full flex-col items-center gap-3 rounded-xl bg-muted/60 px-1 py-3 opacity-100 hover:bg-muted"
+          onClick={onToggle}
+        >
+          <Icon className={cn("size-4 shrink-0", iconClass)} />
+          <span className="flex flex-1 items-center justify-center text-[11px] font-medium tracking-wide text-muted-foreground [writing-mode:vertical-rl] rotate-180">
+            {STATUS_LABELS[status]}
+          </span>
+          <span className="text-xs tabular-nums text-muted-foreground">{applications.length}</span>
+        </KanbanColumnHandle>
+        <KanbanColumnContent value={status} className="hidden" />
+      </ReuiKanbanColumn>
+    );
+  }
 
   return (
-    <section
-      ref={setNodeRef}
-      className={cn(
-        "flex w-[280px] shrink-0 flex-col rounded-2xl bg-surface-soft",
-        isOver && "ring-2 ring-primary/40",
-      )}
+    <ReuiKanbanColumn
+      value={status}
+      className="h-full min-h-[32rem] w-[280px] shrink-0"
     >
-      <header
-        className={cn(
-          "mb-3 flex items-center justify-between rounded-2xl px-3 py-3",
-          ["planning", "applied", "screening", "interviewing", "offer"].includes(status)
-            ? "bg-primary text-white"
-            : "bg-surface-card text-ink",
-        )}
-      >
-        <h2 className="text-sm font-semibold">{STATUS_LABELS[status]}</h2>
-        <span className="text-xs opacity-80">{applications.length}</span>
-      </header>
+      <div className="flex h-full min-h-[32rem] flex-col rounded-xl bg-muted/60 p-2">
+        <header className="mb-2 flex items-center gap-2 px-1 py-1">
+          <Icon className={cn("size-4 shrink-0", iconClass)} />
+          <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">
+            {STATUS_LABELS[status]}
+          </h2>
+          <Badge variant="outline" size="sm">
+            {applications.length}
+          </Badge>
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            onClick={onToggle}
+            aria-label={`Collapse ${STATUS_LABELS[status]}`}
+          >
+            <ChevronsLeft />
+          </Button>
+          <KanbanColumnHandle asChild className="opacity-100">
+            <Button type="button" size="icon-xs" variant="ghost" aria-label="Reorder column">
+              <GripVertical />
+            </Button>
+          </KanbanColumnHandle>
+        </header>
 
-      <SortableContext items={applications.map((item) => item.id)} strategy={verticalListSortingStrategy}>
-        <div className="flex min-h-40 flex-1 flex-col gap-3">
-          {applications.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-2xl px-4 py-8 text-center">
-              <p className="body-sm text-ash">No applications here</p>
-              <AddCardButton onClick={onAdd} />
-            </div>
-          ) : (
-            applications.map((application) => (
-              <KanbanCard
-                key={application.id}
-                application={application}
-                disabled={disabled}
-                onEdit={onEdit}
-                onArchive={onArchive}
-                onMove={onMove}
-              />
-            ))
-          )}
-        </div>
-      </SortableContext>
-    </section>
+        <KanbanColumnContent
+          value={status}
+          className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-0.5"
+        >
+          {applications.map((application) => (
+            <KanbanCard
+              key={application.id}
+              application={application}
+              asHandle={!isOverlay}
+              isOverlay={isOverlay}
+              onEdit={onEdit}
+              onArchive={onArchive}
+            />
+          ))}
+        </KanbanColumnContent>
+
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="mt-2 h-9 w-full rounded-lg bg-background/50 text-muted-foreground hover:text-foreground"
+          onClick={onAdd}
+        >
+          <Plus />
+          <span className="sr-only">Add to {STATUS_LABELS[status]}</span>
+        </Button>
+      </div>
+    </ReuiKanbanColumn>
   );
 }

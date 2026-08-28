@@ -5,10 +5,12 @@ import { ApplicationsOverTime } from "@/components/stats/ApplicationsOverTime";
 import { ResponseRateCard } from "@/components/stats/ResponseRateCard";
 import { SourceBreakdown } from "@/components/stats/SourceBreakdown";
 import { StatsOverview } from "@/components/stats/StatsOverview";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useStats } from "@/hooks/useStats";
-import { cn } from "@/lib/utils";
 import { useState } from "react";
 
 const RANGES = [
@@ -28,22 +30,21 @@ export function StatsDashboard() {
     range === "custom" ? from : undefined,
     range === "custom" ? to : undefined,
   );
+  const showSkeleton = isLoading && !data;
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap gap-2">
         {RANGES.map((item) => (
-          <button
+          <Button
             key={item.id}
             type="button"
+            size="sm"
+            variant={range === item.id ? "default" : "outline"}
             onClick={() => setRange(item.id)}
-            className={cn(
-              "min-h-11 rounded-full px-4 text-sm",
-              range === item.id ? "bg-ink text-white" : "bg-surface-card text-body",
-            )}
           >
             {item.label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -54,9 +55,28 @@ export function StatsDashboard() {
         </div>
       ) : null}
 
-      {isLoading || !data ? (
-        <p className="text-ash">Loading stats…</p>
-      ) : (
+      {showSkeleton ? (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Card key={index} className="p-4">
+                <Skeleton className="mb-3 h-4 w-24" />
+                <Skeleton className="h-8 w-16" />
+              </Card>
+            ))}
+          </div>
+          {isMobile ? null : (
+            <div className="grid gap-4 xl:grid-cols-2">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Card key={index} className="p-4">
+                  <Skeleton className="mb-4 h-5 w-40" />
+                  <Skeleton className="h-48 w-full rounded-lg" />
+                </Card>
+              ))}
+            </div>
+          )}
+        </>
+      ) : data ? (
         <>
           <StatsOverview totals={data.totals} />
           {isMobile ? null : (
@@ -68,6 +88,8 @@ export function StatsDashboard() {
             </div>
           )}
         </>
+      ) : (
+        <p className="text-sm text-muted-foreground">No stats yet.</p>
       )}
     </div>
   );

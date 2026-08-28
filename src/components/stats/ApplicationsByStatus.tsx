@@ -20,9 +20,9 @@ export function ApplicationsByStatus({ data }: { data: StatsPayload["byStatus"] 
       <CardContent className="h-80">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} layout="vertical" margin={{ left: 24 }}>
-            <CartesianGrid stroke="#dadad3" horizontal={false} />
-            <XAxis type="number" allowDecimals={false} tick={{ fill: "#62625b", fontSize: 12 }} />
-            <YAxis type="category" dataKey="label" width={110} tick={{ fill: "#62625b", fontSize: 12 }} />
+            <CartesianGrid stroke="var(--border)" horizontal={false} />
+            <XAxis type="number" allowDecimals={false} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
+            <YAxis type="category" dataKey="label" width={110} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
             <Tooltip />
             <Bar dataKey="count" radius={[0, 8, 8, 0]} />
           </BarChart>

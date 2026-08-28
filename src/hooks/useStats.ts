@@ -20,5 +20,6 @@ export function useStats(range: string, from?: string, to?: string) {
       }
       return json.data as StatsPayload;
     },
+    staleTime: 5 * 60_000,
   });
 }

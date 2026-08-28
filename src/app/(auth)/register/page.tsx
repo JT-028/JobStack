@@ -2,8 +2,8 @@
 
 import { AuthCard } from "@/components/auth/AuthCard";
 import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { registerSchema } from "@/lib/validations";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,46 +23,40 @@ export default function RegisterPage() {
 
   return (
     <AuthCard title="Create your account" subtitle="Start logging applications in a few seconds.">
-      <div className="space-y-4" role="form">
-        <div className="space-y-2">
-          <Label htmlFor="name">Name</Label>
-          <Input id="name" aria-invalid={!!form.formState.errors.name} {...form.register("name")} />
-          {form.formState.errors.name ? (
-            <p className="text-sm text-primary">{form.formState.errors.name.message}</p>
-          ) : null}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" aria-invalid={!!form.formState.errors.email} {...form.register("email")} />
-          {form.formState.errors.email ? (
-            <p className="text-sm text-primary">{form.formState.errors.email.message}</p>
-          ) : null}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            aria-invalid={!!form.formState.errors.password}
-            {...form.register("password")}
-          />
-          {form.formState.errors.password ? (
-            <p className="text-sm text-primary">{form.formState.errors.password.message}</p>
-          ) : null}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="confirmPassword">Confirm password</Label>
-          <Input
-            id="confirmPassword"
-            type="password"
-            aria-invalid={!!form.formState.errors.confirmPassword}
-            {...form.register("confirmPassword")}
-          />
-          {form.formState.errors.confirmPassword ? (
-            <p className="text-sm text-primary">{form.formState.errors.confirmPassword.message}</p>
-          ) : null}
-        </div>
-        {error ? <p className="text-sm text-primary">{error}</p> : null}
+      <div className="flex flex-col gap-4" role="form">
+        <FieldGroup>
+          <Field data-invalid={!!form.formState.errors.name || undefined}>
+            <FieldLabel htmlFor="name">Name</FieldLabel>
+            <Input id="name" aria-invalid={!!form.formState.errors.name} {...form.register("name")} />
+            <FieldError>{form.formState.errors.name?.message}</FieldError>
+          </Field>
+          <Field data-invalid={!!form.formState.errors.email || undefined}>
+            <FieldLabel htmlFor="email">Email</FieldLabel>
+            <Input id="email" type="email" aria-invalid={!!form.formState.errors.email} {...form.register("email")} />
+            <FieldError>{form.formState.errors.email?.message}</FieldError>
+          </Field>
+          <Field data-invalid={!!form.formState.errors.password || undefined}>
+            <FieldLabel htmlFor="password">Password</FieldLabel>
+            <Input
+              id="password"
+              type="password"
+              aria-invalid={!!form.formState.errors.password}
+              {...form.register("password")}
+            />
+            <FieldError>{form.formState.errors.password?.message}</FieldError>
+          </Field>
+          <Field data-invalid={!!form.formState.errors.confirmPassword || undefined}>
+            <FieldLabel htmlFor="confirmPassword">Confirm password</FieldLabel>
+            <Input
+              id="confirmPassword"
+              type="password"
+              aria-invalid={!!form.formState.errors.confirmPassword}
+              {...form.register("confirmPassword")}
+            />
+            <FieldError>{form.formState.errors.confirmPassword?.message}</FieldError>
+          </Field>
+        </FieldGroup>
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <Button
           type="button"
           className="w-full"
@@ -84,9 +78,9 @@ export default function RegisterPage() {
         >
           Continue
         </Button>
-        <p className="text-center text-sm text-ash">
+        <p className="text-center text-sm text-muted-foreground">
           Already have an account?{" "}
-          <Link href="/login" className="text-ink underline">
+          <Link href="/login" className="text-foreground underline">
             Sign in
           </Link>
         </p>

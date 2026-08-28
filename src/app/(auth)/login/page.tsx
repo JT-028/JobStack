@@ -2,8 +2,8 @@
 
 import { AuthCard } from "@/components/auth/AuthCard";
 import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { loginSchema } from "@/lib/validations";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -25,27 +25,25 @@ function LoginForm() {
 
   return (
     <AuthCard title="Welcome back" subtitle="Sign in to continue tracking your search.">
-      <div className="space-y-4" role="form">
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" aria-invalid={!!form.formState.errors.email} {...form.register("email")} />
-          {form.formState.errors.email ? (
-            <p className="text-sm text-primary">{form.formState.errors.email.message}</p>
-          ) : null}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            aria-invalid={!!form.formState.errors.password}
-            {...form.register("password")}
-          />
-          {form.formState.errors.password ? (
-            <p className="text-sm text-primary">{form.formState.errors.password.message}</p>
-          ) : null}
-        </div>
-        {error ? <p className="text-sm text-primary">{error}</p> : null}
+      <div className="flex flex-col gap-4" role="form">
+        <FieldGroup>
+          <Field data-invalid={!!form.formState.errors.email || undefined}>
+            <FieldLabel htmlFor="email">Email</FieldLabel>
+            <Input id="email" type="email" aria-invalid={!!form.formState.errors.email} {...form.register("email")} />
+            <FieldError>{form.formState.errors.email?.message}</FieldError>
+          </Field>
+          <Field data-invalid={!!form.formState.errors.password || undefined}>
+            <FieldLabel htmlFor="password">Password</FieldLabel>
+            <Input
+              id="password"
+              type="password"
+              aria-invalid={!!form.formState.errors.password}
+              {...form.register("password")}
+            />
+            <FieldError>{form.formState.errors.password?.message}</FieldError>
+          </Field>
+        </FieldGroup>
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <Button
           type="button"
           className="w-full"
@@ -80,17 +78,17 @@ function LoginForm() {
           Continue with Google
         </Button>
         {!googleEnabled ? (
-          <p className="text-center text-xs text-ash">
+          <p className="text-center text-xs text-muted-foreground">
             Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local.
           </p>
         ) : null}
-        <p className="text-center text-sm text-ash">
+        <p className="text-center text-sm text-muted-foreground">
           Need an account?{" "}
-          <Link href="/register" className="text-ink underline">
+          <Link href="/register" className="text-foreground underline">
             Register
           </Link>
         </p>
-        <p className="text-center text-sm text-ash">
+        <p className="text-center text-sm text-muted-foreground">
           <Link href="/forgot-password" className="underline">
             Forgot password
           </Link>

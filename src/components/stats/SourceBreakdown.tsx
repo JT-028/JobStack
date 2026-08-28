@@ -13,11 +13,11 @@ export function SourceBreakdown({ data }: { data: StatsPayload["bySource"] }) {
       <CardContent className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ left: 16 }}>
-            <CartesianGrid stroke="#dadad3" horizontal={false} />
-            <XAxis type="number" allowDecimals={false} tick={{ fill: "#62625b", fontSize: 12 }} />
-            <YAxis type="category" dataKey="source" width={90} tick={{ fill: "#62625b", fontSize: 12 }} />
+            <CartesianGrid stroke="var(--border)" horizontal={false} />
+            <XAxis type="number" allowDecimals={false} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
+            <YAxis type="category" dataKey="source" width={90} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
             <Tooltip />
-            <Bar dataKey="count" fill="#e60023" radius={[0, 8, 8, 0]} />
+            <Bar dataKey="count" fill="var(--chart-1)" radius={[0, 8, 8, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </CardContent>

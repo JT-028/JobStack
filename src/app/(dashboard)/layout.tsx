@@ -1,5 +1,7 @@
 import { AppShell } from "@/components/layout/AppShell";
-import { getSession } from "@/lib/session";
+import { auth } from "@/lib/auth";
+import { getSession, requireUser } from "@/lib/session";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 export default async function DashboardLayout({
@@ -10,12 +12,19 @@ export default async function DashboardLayout({
   const session = await getSession();
   if (!session?.user) redirect("/login");
 
+  const user = await requireUser();
+  if (!user) {
+    await auth.api.signOut({ headers: await headers() });
+    redirect("/login");
+  }
+
   return (
     <AppShell
       user={{
-        name: session.user.name,
-        email: session.user.email,
-        image: session.user.image,
+        name: user.name,
+        email: user.email,
+        image: user.image,
+        role: user.role,
       }}
     >
       {children}

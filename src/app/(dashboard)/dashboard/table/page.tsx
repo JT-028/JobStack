@@ -2,10 +2,12 @@ import { ApplicationsTable } from "@/components/table/ApplicationsTable";
 
 export default function TablePage() {
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-3xl font-semibold text-ink">Table</h1>
-        <p className="body-sm mt-1 text-ash">Search, filter, and update applications in bulk.</p>
+        <h2 className="text-2xl font-semibold tracking-tight">Table</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Search, filter, and update applications in bulk.
+        </p>
       </div>
       <ApplicationsTable />
     </div>

@@ -1,119 +1,177 @@
 "use client";
 
+import { Badge } from "@/components/reui/badge";
+import {
+  KanbanItem,
+  KanbanItemHandle,
+} from "@/components/reui/kanban";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { daysElapsed } from "@/lib/format";
-import { companyColor } from "@/lib/statuses";
+import { daysElapsed, formatSalaryRange } from "@/lib/format";
+import { PRIORITY_LABELS, companyColor } from "@/lib/statuses";
 import type { Application } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { Archive, ExternalLink, MapPin, Pencil } from "lucide-react";
+import { Archive, Briefcase, Building2, Clock3, ExternalLink, MapPin, Pencil, StickyNote } from "lucide-react";
 
 const PRIORITY_DOT: Record<number, string> = {
-  1: "bg-primary",
-  2: "bg-[#d97706]",
-  3: "bg-ash",
+  1: "bg-destructive",
+  2: "bg-amber-400",
+  3: "bg-muted-foreground/50",
 };
 
 type Props = {
   application: Application;
-  disabled?: boolean;
-  onEdit: (application: Application) => void;
-  onArchive: (application: Application) => void;
-  onMove?: (application: Application) => void;
+  asHandle?: boolean;
+  isOverlay?: boolean;
+  onEdit?: (application: Application) => void;
+  onArchive?: (application: Application) => void;
 };
 
-export function KanbanCard({ application, disabled, onEdit, onArchive, onMove }: Props) {
-  const sortable = useSortable({ id: application.id, disabled });
+function companyInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean).slice(0, 2);
+  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
+}
+
+function ApplicationBody({
+  application,
+  onEdit,
+  onArchive,
+}: {
+  application: Application;
+  onEdit?: (application: Application) => void;
+  onArchive?: (application: Application) => void;
+}) {
   const days = daysElapsed(application.appliedAt ?? application.createdAt);
-  const dragProps = disabled
-    ? {}
-    : { ...sortable.attributes, ...sortable.listeners };
+  const salary = formatSalaryRange(
+    application.salaryMin,
+    application.salaryMax,
+    application.currency ?? "AUD",
+  );
+  const noteLine = application.notes?.split("\n").map((line) => line.trim()).find(Boolean);
+  const accent = companyColor(application.company);
 
   return (
     <article
-      ref={sortable.setNodeRef}
-      style={{
-        transform: CSS.Transform.toString(sortable.transform),
-        transition: sortable.transition,
-      }}
-      {...dragProps}
-      className={cn(
-        "group overflow-hidden rounded-2xl bg-surface-card",
-        sortable.isDragging && "opacity-60",
-      )}
+      className="group/card rounded-xl bg-card p-3.5 text-card-foreground ring-1 ring-foreground/10"
+      onClick={() => onEdit?.(application)}
     >
-      <div className="h-2 w-full" style={{ backgroundColor: companyColor(application.company) }} />
-      <div className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="heading-md">{application.company}</h3>
-            <p className="body-sm">{application.role}</p>
-          </div>
-          <span
-            className={cn(
-              "mt-1 size-2.5 rounded-full",
-              PRIORITY_DOT[application.priority ?? 2],
-            )}
-          />
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-start gap-2">
+          <Briefcase className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+          <h3 className="line-clamp-2 text-sm font-medium leading-snug">{application.role}</h3>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {application.location ? (
-            <span className="inline-flex min-h-11 items-center gap-1 rounded-full bg-canvas px-3 text-xs text-label">
-              <MapPin className="size-3.5" />
-              {application.location}
-            </span>
-          ) : null}
-          {application.source ? (
-            <span className="inline-flex min-h-11 items-center rounded-full bg-canvas px-3 text-xs text-label">
-              {application.source}
-            </span>
-          ) : null}
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Building2 className="size-3.5 shrink-0" />
+          <Avatar size="sm" className="size-5">
+            <AvatarFallback
+              className="text-[10px] text-white"
+              style={{ backgroundColor: accent }}
+            >
+              {companyInitials(application.company)}
+            </AvatarFallback>
+          </Avatar>
+          <span className="line-clamp-1">{application.company}</span>
         </div>
 
-        <p className="body-sm text-ash">
-          {days == null ? "Just added" : `${days} day${days === 1 ? "" : "s"} ago`}
-        </p>
-
-        {application.tags.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {application.tags.map((tag) => (
-              <span
-                key={tag.id}
-                className="rounded-full px-2.5 py-1 text-xs text-white"
-                style={{ backgroundColor: tag.color }}
-              >
-                {tag.name}
-              </span>
-            ))}
-          </div>
+        {salary !== "—" ? (
+          <p className="text-sm font-medium tabular-nums">{salary}</p>
         ) : null}
 
-        <div className="flex justify-end gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100">
-          <Button type="button" size="icon" variant="ghost" onClick={() => onEdit(application)}>
-            <Pencil />
-            <span className="sr-only">Edit</span>
-          </Button>
+        {application.location ? (
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <MapPin className="size-3.5 shrink-0" />
+            <span className="line-clamp-1">{application.location}</span>
+          </p>
+        ) : noteLine ? (
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <StickyNote className="size-3.5 shrink-0" />
+            <span className="line-clamp-1">{noteLine}</span>
+          </p>
+        ) : null}
+
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span
+              className={cn("size-2 shrink-0 rounded-full", PRIORITY_DOT[application.priority ?? 2])}
+            />
+            <span className="text-[11px] text-muted-foreground">
+              {PRIORITY_LABELS[(application.priority ?? 2) as 1 | 2 | 3]}
+            </span>
+            {application.tags.slice(0, 2).map((tag) => (
+              <Badge key={tag.id} variant="outline" size="sm" className="max-w-20 truncate">
+                {tag.name}
+              </Badge>
+            ))}
+          </div>
+          <div className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground tabular-nums">
+            <Clock3 className="size-3" />
+            {days == null ? "0d" : `${days}d`}
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-0.5 md:opacity-0 md:transition-opacity md:group-hover/card:opacity-100">
+          {onEdit ? (
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              onClick={(event) => {
+                event.stopPropagation();
+                onEdit(application);
+              }}
+            >
+              <Pencil />
+              <span className="sr-only">Edit</span>
+            </Button>
+          ) : null}
           {application.jobUrl ? (
-            <Button type="button" size="icon" variant="ghost" asChild>
-              <a href={application.jobUrl} target="_blank" rel="noreferrer">
+            <Button type="button" size="icon-xs" variant="ghost" asChild>
+              <a
+                href={application.jobUrl}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(event) => event.stopPropagation()}
+              >
                 <ExternalLink />
                 <span className="sr-only">Open job URL</span>
               </a>
             </Button>
           ) : null}
-          {onMove ? (
-            <Button type="button" variant="outline" onClick={() => onMove(application)}>
-              Move to…
+          {onArchive ? (
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              onClick={(event) => {
+                event.stopPropagation();
+                onArchive(application);
+              }}
+            >
+              <Archive />
+              <span className="sr-only">Archive</span>
             </Button>
           ) : null}
-          <Button type="button" size="icon" variant="ghost" onClick={() => onArchive(application)}>
-            <Archive />
-            <span className="sr-only">Archive</span>
-          </Button>
         </div>
       </div>
     </article>
+  );
+}
+
+export function KanbanCard({
+  application,
+  asHandle = true,
+  isOverlay,
+  onEdit,
+  onArchive,
+}: Props) {
+  const body = (
+    <ApplicationBody application={application} onEdit={onEdit} onArchive={onArchive} />
+  );
+
+  return (
+    <KanbanItem value={application.id}>
+      {asHandle && !isOverlay ? <KanbanItemHandle>{body}</KanbanItemHandle> : body}
+    </KanbanItem>
   );
 }

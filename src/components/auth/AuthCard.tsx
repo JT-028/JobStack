@@ -1,3 +1,5 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
 export function AuthCard({
   title,
   subtitle,
@@ -8,12 +10,14 @@ export function AuthCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface-soft px-4 py-10">
-      <div className="w-full max-w-md rounded-3xl bg-canvas p-8">
-        <h1 className="text-2xl font-semibold text-ink">{title}</h1>
-        <p className="body-sm mt-2 text-ash">{subtitle}</p>
-        <div className="mt-6">{children}</div>
-      </div>
+    <div className="flex min-h-svh items-center justify-center bg-background px-4 py-10">
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle className="text-xl">{title}</CardTitle>
+          <CardDescription>{subtitle}</CardDescription>
+        </CardHeader>
+        <CardContent>{children}</CardContent>
+      </Card>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -36,12 +37,14 @@ export function TableFilters({
           <SelectValue placeholder="All statuses" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All statuses</SelectItem>
-          {JOB_STATUSES.map((item) => (
-            <SelectItem key={item} value={item}>
-              {STATUS_LABELS[item]}
-            </SelectItem>
-          ))}
+          <SelectGroup>
+            <SelectItem value="all">All statuses</SelectItem>
+            {JOB_STATUSES.map((item) => (
+              <SelectItem key={item} value={item}>
+                {STATUS_LABELS[item]}
+              </SelectItem>
+            ))}
+          </SelectGroup>
         </SelectContent>
       </Select>
     </div>

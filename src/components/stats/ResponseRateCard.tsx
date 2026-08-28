@@ -13,11 +13,11 @@ export function ResponseRateCard({ data }: { data: StatsPayload["responseTime"] 
       <CardContent className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
-            <CartesianGrid stroke="#dadad3" vertical={false} />
-            <XAxis dataKey="bucket" tick={{ fill: "#62625b", fontSize: 12 }} />
-            <YAxis allowDecimals={false} tick={{ fill: "#62625b", fontSize: 12 }} />
+            <CartesianGrid stroke="var(--border)" vertical={false} />
+            <XAxis dataKey="bucket" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
+            <YAxis allowDecimals={false} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
             <Tooltip />
-            <Bar dataKey="count" fill="#e60023" radius={[8, 8, 0, 0]} />
+            <Bar dataKey="count" fill="var(--chart-1)" radius={[8, 8, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </CardContent>

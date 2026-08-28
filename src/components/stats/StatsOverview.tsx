@@ -1,6 +1,6 @@
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { StatsPayload } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 const CARDS = [
   { key: "total", label: "Total applications", suffix: "" },
@@ -24,24 +24,17 @@ export function StatsOverview({ totals }: { totals: StatsPayload["totals"] }) {
         const delta = totals[DELTA_KEY[card.key]];
         return (
           <Card key={card.key}>
-            <CardContent className="pt-5">
-              <p className="body-sm text-ash">{card.label}</p>
-              <p className="display-lg mt-2">
+            <CardContent className="pt-1">
+              <p className="text-sm text-muted-foreground">{card.label}</p>
+              <p className="mt-2 text-3xl font-semibold tracking-tight">
                 {value}
                 {card.suffix}
               </p>
-              <span
-                className={cn(
-                  "mt-3 inline-flex min-h-11 items-center rounded-full px-3 text-xs font-semibold",
-                  delta >= 0
-                    ? "bg-success-pale text-success-deep"
-                    : "bg-[#fee2e2] text-error",
-                )}
-              >
+              <Badge variant="secondary" className="mt-3">
                 {delta >= 0 ? "+" : ""}
                 {delta}
                 {card.suffix} vs prior period
-              </span>
+              </Badge>
             </CardContent>
           </Card>
         );

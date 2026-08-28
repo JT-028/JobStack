@@ -13,11 +13,11 @@ export function ApplicationsOverTime({ data }: { data: StatsPayload["overTime"] 
       <CardContent className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data}>
-            <CartesianGrid stroke="#dadad3" vertical={false} />
-            <XAxis dataKey="week" tick={{ fill: "#62625b", fontSize: 12 }} />
-            <YAxis allowDecimals={false} tick={{ fill: "#62625b", fontSize: 12 }} />
+            <CartesianGrid stroke="var(--border)" vertical={false} />
+            <XAxis dataKey="week" tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
+            <YAxis allowDecimals={false} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
             <Tooltip />
-            <Line type="monotone" dataKey="count" stroke="#e60023" strokeWidth={2} dot={false} />
+            <Line type="monotone" dataKey="count" stroke="var(--chart-1)" strokeWidth={2} dot={false} />
           </LineChart>
         </ResponsiveContainer>
       </CardContent>

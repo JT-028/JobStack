@@ -1,21 +1,26 @@
 "use client";
 
 import { ApplicationDialog } from "@/components/forms/ApplicationDialog";
+import { ConfirmDialog } from "@/components/forms/ConfirmDialog";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -38,6 +43,7 @@ import {
 } from "@tanstack/react-table";
 import { Columns3, Download, MoreHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { StatusBadge } from "./StatusBadge";
 import { TableFilters } from "./TableFilters";
 
@@ -49,9 +55,10 @@ export function ApplicationsTable() {
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   const [editing, setEditing] = useState<Application | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [archiveTarget, setArchiveTarget] = useState<Application | string[] | null>(null);
   const isMobile = useMediaQuery("(max-width: 767px)");
 
-  const { data, isLoading } = useApplications({
+  const { data, isLoading, isFetching } = useApplications({
     page,
     pageSize: 25,
     search,
@@ -60,6 +67,7 @@ export function ApplicationsTable() {
   const { updateStatus, remove } = useApplicationMutations();
   const rows = data?.data ?? [];
   const meta = data?.meta;
+  const showSkeleton = isLoading && !data;
 
   const columns = useMemo<ColumnDef<Application>[]>(
     () => [
@@ -92,15 +100,17 @@ export function ApplicationsTable() {
               updateStatus.mutate({ id: row.original.id, status: value })
             }
           >
-            <SelectTrigger className="h-11 min-w-40">
+            <SelectTrigger className="min-w-40">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {JOB_STATUSES.map((item) => (
-                <SelectItem key={item} value={item}>
-                  {STATUS_LABELS[item]}
-                </SelectItem>
-              ))}
+              <SelectGroup>
+                {JOB_STATUSES.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {STATUS_LABELS[item]}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             </SelectContent>
           </Select>
         ),
@@ -142,23 +152,25 @@ export function ApplicationsTable() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              <DropdownMenuItem
-                onClick={() => {
-                  setEditing(row.original);
-                  setDialogOpen(true);
-                }}
-              >
-                Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => remove.mutate(row.original.id)}>
-                Archive
-              </DropdownMenuItem>
+              <DropdownMenuGroup>
+                <DropdownMenuItem
+                  onClick={() => {
+                    setEditing(row.original);
+                    setDialogOpen(true);
+                  }}
+                >
+                  Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onClick={() => setArchiveTarget(row.original)}>
+                  Archive
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         ),
       },
     ],
-    [remove, updateStatus],
+    [updateStatus],
   );
 
   const table = useReactTable({
@@ -217,14 +229,36 @@ export function ApplicationsTable() {
     setRowSelection({});
   }
 
-  async function bulkDelete() {
-    await Promise.all(selectedIds.map((id) => remove.mutateAsync(id)));
-    setRowSelection({});
+  async function confirmArchive() {
+    if (!archiveTarget) return;
+    if (Array.isArray(archiveTarget)) {
+      await Promise.all(archiveTarget.map((id) => remove.mutateAsync(id)));
+      setRowSelection({});
+      toast.success("Applications archived");
+    } else {
+      await remove.mutateAsync(archiveTarget.id);
+      toast.success("Application archived");
+    }
+    setArchiveTarget(null);
   }
+
+  const dialogs = (
+    <>
+      <ApplicationDialog open={dialogOpen} onOpenChange={setDialogOpen} application={editing} />
+      <ConfirmDialog
+        open={!!archiveTarget}
+        onOpenChange={(open) => !open && setArchiveTarget(null)}
+        title={Array.isArray(archiveTarget) ? "Archive selected applications?" : "Archive application?"}
+        description="Archived roles leave the active board and table. You can restore them from Settings."
+        confirmLabel="Archive"
+        onConfirm={confirmArchive}
+      />
+    </>
+  );
 
   if (isMobile) {
     return (
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4">
         <TableFilters
           search={search}
           status={status}
@@ -237,23 +271,24 @@ export function ApplicationsTable() {
             setPage(1);
           }}
         />
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           {rows.map((row) => (
-            <article key={row.id} className="rounded-2xl bg-surface-card p-4">
+            <Card key={row.id} className="p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="heading-md">{row.company}</h3>
-                  <p className="body-sm">{row.role}</p>
+                  <h3 className="font-medium">{row.company}</h3>
+                  <p className="text-sm text-muted-foreground">{row.role}</p>
                 </div>
                 <StatusBadge status={row.status} />
               </div>
-              <p className="mt-3 body-sm text-ash">
+              <p className="mt-3 text-sm text-muted-foreground">
                 {row.location ?? "No location"} · {formatLocalDate(row.appliedAt)}
               </p>
               <div className="mt-3 flex gap-2">
                 <Button
                   type="button"
                   variant="outline"
+                  size="sm"
                   onClick={() => {
                     setEditing(row);
                     setDialogOpen(true);
@@ -261,21 +296,21 @@ export function ApplicationsTable() {
                 >
                   Edit
                 </Button>
-                <Button type="button" variant="ghost" onClick={() => remove.mutate(row.id)}>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setArchiveTarget(row)}>
                   Archive
                 </Button>
               </div>
-            </article>
+            </Card>
           ))}
         </div>
         <Pagination page={page} pageCount={meta?.pageCount ?? 1} onPageChange={setPage} />
-        <ApplicationDialog open={dialogOpen} onOpenChange={setDialogOpen} application={editing} />
+        {dialogs}
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TableFilters
           search={search}
@@ -297,14 +332,16 @@ export function ApplicationsTable() {
                   <SelectValue placeholder="Bulk status" />
                 </SelectTrigger>
                 <SelectContent>
-                  {JOB_STATUSES.map((item) => (
-                    <SelectItem key={item} value={item}>
-                      {STATUS_LABELS[item]}
-                    </SelectItem>
-                  ))}
+                  <SelectGroup>
+                    {JOB_STATUSES.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {STATUS_LABELS[item]}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
                 </SelectContent>
               </Select>
-              <Button type="button" variant="outline" onClick={bulkDelete}>
+              <Button type="button" variant="outline" onClick={() => setArchiveTarget(selectedIds)}>
                 Archive selected
               </Button>
             </>
@@ -317,16 +354,18 @@ export function ApplicationsTable() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              {table.getAllLeafColumns().map((column) =>
-                column.id === "select" || column.id === "actions" ? null : (
-                  <DropdownMenuItem
-                    key={column.id}
-                    onClick={() => column.toggleVisibility(!column.getIsVisible())}
-                  >
-                    {column.getIsVisible() ? "Hide" : "Show"} {column.id}
-                  </DropdownMenuItem>
-                ),
-              )}
+              <DropdownMenuGroup>
+                {table.getAllLeafColumns().map((column) =>
+                  column.id === "select" || column.id === "actions" ? null : (
+                    <DropdownMenuItem
+                      key={column.id}
+                      onClick={() => column.toggleVisibility(!column.getIsVisible())}
+                    >
+                      {column.getIsVisible() ? "Hide" : "Show"} {column.id}
+                    </DropdownMenuItem>
+                  ),
+                )}
+              </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
           <Button type="button" variant="outline" onClick={exportCsv}>
@@ -345,11 +384,11 @@ export function ApplicationsTable() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-hairline">
+      <div className="overflow-hidden rounded-xl border">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="bg-canvas">
+              <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
                   <TableHead key={header.id}>
                     {header.isPlaceholder
@@ -361,15 +400,19 @@ export function ApplicationsTable() {
             ))}
           </TableHeader>
           <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={columns.length} className="py-10 text-center text-ash">
-                  Loading applications…
-                </TableCell>
-              </TableRow>
+            {showSkeleton ? (
+              Array.from({ length: 8 }).map((_, rowIndex) => (
+                <TableRow key={`skeleton-${rowIndex}`}>
+                  {columns.map((column, cellIndex) => (
+                    <TableCell key={`${column.id ?? cellIndex}-${rowIndex}`}>
+                      <Skeleton className="h-4 w-full max-w-40" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
             ) : table.getRowModel().rows.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id}>
+                <TableRow key={row.id} className={isFetching ? "opacity-80" : undefined}>
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -379,7 +422,7 @@ export function ApplicationsTable() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="py-10 text-center text-ash">
+                <TableCell colSpan={columns.length} className="py-10 text-center text-muted-foreground">
                   No applications here
                 </TableCell>
               </TableRow>
@@ -389,7 +432,7 @@ export function ApplicationsTable() {
       </div>
 
       <Pagination page={page} pageCount={meta?.pageCount ?? 1} onPageChange={setPage} />
-      <ApplicationDialog open={dialogOpen} onOpenChange={setDialogOpen} application={editing} />
+      {dialogs}
     </div>
   );
 }
@@ -413,7 +456,7 @@ function Pagination({
       >
         Previous
       </Button>
-      <span className="body-sm text-ash">
+      <span className="text-sm text-muted-foreground">
         Page {page} of {pageCount}
       </span>
       <Button

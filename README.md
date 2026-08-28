@@ -62,6 +62,12 @@ cp .env.example .env.local
 
 See `.env.example` for all required variables.
 
+Set `ADMIN_EMAILS` to one or more emails (comma-separated) that should be admins. New signups matching those emails become admins automatically; existing accounts can be promoted with:
+
+```bash
+npm run db:promote-admin
+```
+
 ### Database
 
 Run migrations:
@@ -75,6 +81,13 @@ To open Drizzle Studio (DB browser):
 ```bash
 npm run db:studio
 ```
+
+### Roles
+
+| Role | Access |
+|---|---|
+| Job hunter (`user`) | Board, table, stats, settings (own applications) |
+| Admin (`admin`) | Same as hunter, plus **Admin → Users** to list users, change roles, and ban/unban |
 
 ### Development
 
@@ -92,6 +105,7 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run build` | Production build |
 | `npm run start` | Start production server |
 | `npm run lint` | ESLint |
+| `npm run db:promote-admin` | Promote `ADMIN_EMAILS` accounts to admin |
 | `npm run db:migrate` | Run Drizzle migrations |
 | `npm run db:generate` | Generate migration files from schema changes |
 | `npm run db:studio` | Open Drizzle Studio |
@@ -105,6 +119,85 @@ src/
   lib/           # Auth, DB, schema, validation
   hooks/         # Custom React hooks
 ```
+
+## Deploy to Vercel
+
+This app is a standard Next.js project. Vercel auto-detects the framework — you do not need a `vercel.json`. Use a **separate Neon database** for production (do not point production at your local/dev DB).
+
+### 1. Create a production Neon database
+
+1. In [Neon](https://neon.tech), create a new project (or a dedicated production branch).
+2. Copy both connection strings:
+   - **Pooled** → `DATABASE_URL` (app runtime on Vercel)
+   - **Direct / unpooled** → `DATABASE_URL_UNPOOLED` (migrations only)
+
+### 2. Run migrations against production
+
+From your machine (not from the Vercel build), point Drizzle at the **production** unpooled URL and migrate:
+
+```bash
+# Temporarily set prod credentials, then:
+npm run db:migrate
+```
+
+`drizzle.config.ts` reads `DATABASE_URL_UNPOOLED` from `.env.local`. Use a short-lived override or a temporary env file — do not commit production secrets.
+
+Optionally promote admins after the schema exists:
+
+```bash
+npm run db:promote-admin
+```
+
+### 3. Environment variables on Vercel
+
+| Variable | Required | Notes |
+|---|---|---|
+| `DATABASE_URL` | Yes | Neon **pooled** URL |
+| `BETTER_AUTH_SECRET` | Yes | New value for production (`openssl rand -base64 32`) |
+| `BETTER_AUTH_URL` | Yes | Public origin, e.g. `https://your-app.vercel.app` |
+| `NEXT_PUBLIC_APP_URL` | Yes | Same origin as `BETTER_AUTH_URL` |
+| `ADMIN_EMAILS` | Recommended | Comma-separated admin emails |
+| `DATABASE_URL_UNPOOLED` | No | Only if you migrate from Vercel/CI; prefer migrating locally |
+| `GOOGLE_CLIENT_ID` | Optional | Google OAuth |
+| `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth |
+| `NEXT_PUBLIC_GOOGLE_ENABLED` | Optional | Set to `true` to show the Google button on login |
+
+**Email/password only:** omit the Google variables and leave `NEXT_PUBLIC_GOOGLE_ENABLED` unset.
+
+**Google OAuth:** in Google Cloud Console, add:
+
+- Authorized JavaScript origin: `https://your-app.vercel.app`
+- Authorized redirect URI: `https://your-app.vercel.app/api/auth/callback/google`
+
+Then set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `NEXT_PUBLIC_GOOGLE_ENABLED=true` on Vercel and redeploy.
+
+### 4. Import the project in Vercel
+
+1. Open [Vercel](https://vercel.com) → **Add New…** → **Project**.
+2. Import `JT-028/job-logs-tracker` from GitHub.
+3. Leave **Root Directory** as `/`. Framework Preset should be **Next.js**.
+4. Build settings (defaults are fine):
+   - Install: `npm install`
+   - Build: `npm run build` (`next build`)
+   - Node.js: **20.x** or newer (`engines.node` is `>=20`)
+5. Add the Production environment variables from the table above **before** the first deploy (or redeploy after adding them).
+6. Deploy.
+
+If you did not know the `*.vercel.app` URL yet, set `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` to that URL after the first deploy, then **redeploy** so auth uses the correct origin.
+
+### 5. Custom domain
+
+After attaching a domain in Vercel:
+
+1. Update `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` to `https://your-domain.com`.
+2. Update Google OAuth origins/redirect URIs to match.
+3. Redeploy.
+
+### 6. Smoke test
+
+- Register / log in (email/password)
+- Open board, create an application, check table and stats
+- If enabled: Google sign-in
 
 ## Contributing
 
