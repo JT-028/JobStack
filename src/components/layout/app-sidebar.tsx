@@ -57,8 +57,8 @@ export function AppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link href="/dashboard/board">
-                <div className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg bg-sidebar-primary p-1.5 text-sidebar-primary-foreground">
-                  <JobStackLogo light size={20} />
+                <div className="flex aspect-square size-8 items-center justify-center overflow-hidden">
+                  <JobStackLogo size={28} />
                 </div>
                 <div className="grid flex-1 text-start text-sm leading-tight">
                   <span className="truncate font-semibold">JobStack</span>

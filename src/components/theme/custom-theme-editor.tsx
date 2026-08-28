@@ -6,10 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isValidHex } from "@/lib/theme/apply-theme";
-import type { CustomTheme } from "@/lib/theme/presets";
+import {
+  DEFAULT_CUSTOM_PALETTES,
+  normalizeCustomTheme,
+  type CustomTheme,
+  type ModePalette,
+} from "@/lib/theme/presets";
+import { cn } from "@/lib/utils";
 
 const COLOR_FIELDS: {
-  key: keyof Pick<CustomTheme, "primary" | "accent" | "background" | "foreground">;
+  key: keyof ModePalette;
   label: string;
   hint: string;
 }[] = [
@@ -19,13 +25,7 @@ const COLOR_FIELDS: {
   { key: "foreground", label: "Foreground", hint: "Main text" },
 ];
 
-const DEFAULT_DRAFT: Omit<CustomTheme, "id"> = {
-  name: "My theme",
-  primary: "#2563eb",
-  accent: "#dbeafe",
-  background: "#f8fafc",
-  foreground: "#0f172a",
-};
+type ModeKey = "light" | "dark";
 
 type Props = {
   initial?: CustomTheme | null;
@@ -33,27 +33,45 @@ type Props = {
   onSave: (theme: CustomTheme) => void | Promise<void>;
 };
 
+function draftFromInitial(initial?: CustomTheme | null) {
+  if (!initial) {
+    return {
+      name: "My theme",
+      light: { ...DEFAULT_CUSTOM_PALETTES.light },
+      dark: { ...DEFAULT_CUSTOM_PALETTES.dark },
+    };
+  }
+  const normalized = normalizeCustomTheme(initial) ?? {
+    ...initial,
+    light: initial.light,
+    dark: initial.dark,
+  };
+  return {
+    name: normalized.name,
+    light: { ...normalized.light },
+    dark: { ...normalized.dark },
+  };
+}
+
 export function CustomThemeEditor({ initial, onCancel, onSave }: Props) {
-  const [name, setName] = useState(initial?.name ?? DEFAULT_DRAFT.name);
-  const [colors, setColors] = useState({
-    primary: initial?.primary ?? DEFAULT_DRAFT.primary,
-    accent: initial?.accent ?? DEFAULT_DRAFT.accent,
-    background: initial?.background ?? DEFAULT_DRAFT.background,
-    foreground: initial?.foreground ?? DEFAULT_DRAFT.foreground,
-  });
+  const seed = draftFromInitial(initial);
+  const [name, setName] = useState(seed.name);
+  const [light, setLight] = useState<ModePalette>(seed.light);
+  const [dark, setDark] = useState<ModePalette>(seed.dark);
+  const [mode, setMode] = useState<ModeKey>("light");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    if (!initial) return;
-    setName(initial.name);
-    setColors({
-      primary: initial.primary,
-      accent: initial.accent,
-      background: initial.background,
-      foreground: initial.foreground,
-    });
+    const next = draftFromInitial(initial);
+    setName(next.name);
+    setLight(next.light);
+    setDark(next.dark);
+    setMode("light");
   }, [initial]);
+
+  const colors = mode === "light" ? light : dark;
+  const setColors = mode === "light" ? setLight : setDark;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -63,10 +81,14 @@ export function CustomThemeEditor({ initial, onCancel, onSave }: Props) {
       setError("Name is required");
       return;
     }
-    for (const field of COLOR_FIELDS) {
-      if (!isValidHex(colors[field.key])) {
-        setError(`Invalid ${field.label.toLowerCase()} color. Use #RRGGBB.`);
-        return;
+    for (const palette of [light, dark]) {
+      for (const field of COLOR_FIELDS) {
+        if (!isValidHex(palette[field.key])) {
+          setError(
+            `Invalid ${field.label.toLowerCase()} color in ${palette === light ? "light" : "dark"} mode. Use #RRGGBB.`,
+          );
+          return;
+        }
       }
     }
     setPending(true);
@@ -74,7 +96,8 @@ export function CustomThemeEditor({ initial, onCancel, onSave }: Props) {
       await onSave({
         id: initial?.id ?? crypto.randomUUID(),
         name: trimmed,
-        ...colors,
+        light,
+        dark,
       });
     } finally {
       setPending(false);
@@ -96,16 +119,40 @@ export function CustomThemeEditor({ initial, onCancel, onSave }: Props) {
         />
       </div>
 
+      <div
+        className="inline-flex rounded-lg border p-0.5"
+        role="tablist"
+        aria-label="Edit light or dark palette"
+      >
+        {(["light", "dark"] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={mode === key}
+            className={cn(
+              "rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors",
+              mode === key
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            onClick={() => setMode(key)}
+          >
+            {key}
+          </button>
+        ))}
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2">
         {COLOR_FIELDS.map((field) => (
-          <div key={field.key} className="space-y-1.5">
-            <Label htmlFor={`custom-${field.key}`} className="text-xs">
+          <div key={`${mode}-${field.key}`} className="space-y-1.5">
+            <Label htmlFor={`custom-${mode}-${field.key}`} className="text-xs">
               {field.label}
             </Label>
             <div className="flex items-center gap-2">
               <Input
                 type="color"
-                aria-label={`${field.label} color picker`}
+                aria-label={`${mode} ${field.label} color picker`}
                 value={isValidHex(colors[field.key]) ? colors[field.key] : "#000000"}
                 onChange={(e) =>
                   setColors((c) => ({ ...c, [field.key]: e.target.value }))
@@ -113,7 +160,7 @@ export function CustomThemeEditor({ initial, onCancel, onSave }: Props) {
                 className="h-9 w-12 cursor-pointer p-1"
               />
               <Input
-                id={`custom-${field.key}`}
+                id={`custom-${mode}-${field.key}`}
                 value={colors[field.key]}
                 onChange={(e) => {
                   const raw = e.target.value.startsWith("#")
@@ -136,13 +183,16 @@ export function CustomThemeEditor({ initial, onCancel, onSave }: Props) {
       >
         <div
           className="flex size-10 items-center justify-center rounded-md text-xs font-semibold"
-          style={{ background: colors.primary, color: "#fff" }}
+          style={{
+            background: colors.primary,
+            color: "#fff",
+          }}
         >
           Aa
         </div>
         <div className="min-w-0 text-sm">
           <p className="font-medium">{name.trim() || "Preview"}</p>
-          <p className="text-xs opacity-80">Live preview of your core colors</p>
+          <p className="text-xs opacity-80 capitalize">{mode} mode preview</p>
         </div>
         <span
           className="ms-auto rounded-full px-2 py-0.5 text-[10px] font-medium"
@@ -150,6 +200,19 @@ export function CustomThemeEditor({ initial, onCancel, onSave }: Props) {
         >
           Accent
         </span>
+      </div>
+
+      <div className="flex gap-2">
+        <span
+          className="h-2 flex-1 rounded-full border"
+          style={{ background: light.background }}
+          title="Light background"
+        />
+        <span
+          className="h-2 flex-1 rounded-full border"
+          style={{ background: dark.background }}
+          title="Dark background"
+        />
       </div>
 
       {error ? (

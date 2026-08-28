@@ -3,22 +3,35 @@ import path from "node:path";
 import sharp from "sharp";
 
 const dir = path.resolve("public/icons");
-let svg = fs.readFileSync(path.join(dir, "jobstack-icon.svg"), "utf8");
-if (!/fill=/.test(svg)) {
-  svg = svg.replace("<svg ", '<svg fill="#0f172a" ');
+
+function prepareSvg(fileName) {
+  let svg = fs.readFileSync(path.join(dir, fileName), "utf8");
+  if (!/fill=/.test(svg)) {
+    svg = svg.replace("<svg ", '<svg fill="#0f172a" ');
+  }
+  return svg;
 }
 
+/** Circled mark — browser tab, PWA, apple-touch */
+const circleSvg = prepareSvg("jobstack-icon-circle.svg");
+/** Transparent mark — in-app sidebar logo */
+const markSvg = prepareSvg("jobstack-icon.svg");
+
 const sizes = [
-  [192, "icon-192.png", false],
-  [512, "icon-512.png", false],
-  [180, "apple-touch-icon.png", false],
-  [512, "icon-512-maskable.png", true],
-  [32, "favicon-32.png", false],
-  [16, "favicon-16.png", false],
+  [192, "icon-192.png", false, "circle"],
+  [512, "icon-512.png", false, "circle"],
+  [180, "apple-touch-icon.png", false, "circle"],
+  [512, "icon-512-maskable.png", true, "circle"],
+  [32, "favicon-32.png", false, "circle"],
+  [16, "favicon-16.png", false, "circle"],
+  [128, "jobstack-mark.png", false, "mark"],
 ];
 
-for (const [size, name, maskable] of sizes) {
-  const padding = Math.round(size * (maskable ? 0.12 : 0.1));
+for (const [size, name, maskable, kind] of sizes) {
+  const svg = kind === "mark" ? markSvg : circleSvg;
+  const padding = Math.round(
+    size * (maskable ? 0.12 : kind === "mark" ? 0.04 : 0.08),
+  );
   const inner = size - padding * 2;
   const icon = await sharp(Buffer.from(svg))
     .resize(inner, inner, {
@@ -42,7 +55,7 @@ for (const [size, name, maskable] of sizes) {
     .png()
     .toFile(path.join(dir, name));
 
-  console.log("wrote", name);
+  console.log("wrote", name, `(${kind})`);
 }
 
 // App Router tab icon (preferred over legacy favicon.ico)

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { SearchProvider } from "@/context/search-provider";
 import { authClient } from "@/lib/auth-client";
+import type { AppearancePrefs } from "@/lib/theme/appearance";
 import { normalizeAvatarUrl } from "@/lib/utils";
 import { Plus } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -20,9 +21,12 @@ import { useMemo, useState } from "react";
 export function AppShell({
   children,
   user,
+  appearance,
 }: {
   children: React.ReactNode;
   user: { name: string; email: string; image?: string | null; role?: string | null };
+  /** Server-loaded appearance so the account theme applies immediately */
+  appearance: AppearancePrefs;
 }) {
   const pathname = usePathname();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -48,7 +52,7 @@ export function AppShell({
     pathname.startsWith("/dashboard/table") || pathname.startsWith("/dashboard/stats");
 
   return (
-    <AppThemeProvider>
+    <AppThemeProvider initial={appearance}>
       <SearchProvider>
         <SidebarProvider>
           <AppSidebar user={liveUser} />

@@ -1,14 +1,22 @@
-export type CoreThemeColors = {
+export type ModePalette = {
   primary: string;
   accent: string;
   background: string;
   foreground: string;
 };
 
-export type CustomTheme = CoreThemeColors & {
+export type ThemePalettes = {
+  light: ModePalette;
+  dark: ModePalette;
+};
+
+export type CustomTheme = ThemePalettes & {
   id: string;
   name: string;
 };
+
+/** Legacy flat theme shape stored before dual palettes. */
+export type FlatThemeColors = ModePalette;
 
 export type BuiltinThemeId = "default" | "ocean" | "forest" | "rose" | "sunset";
 
@@ -17,10 +25,133 @@ export type ThemePreset = {
   name: string;
   description: string;
   /** null = use globals.css defaults (no overrides) */
-  colors: CoreThemeColors | null;
+  colors: ThemePalettes | null;
 };
 
 export const MAX_CUSTOM_THEMES = 3;
+
+function parseHex(hex: string): { r: number; g: number; b: number } | null {
+  const match = hex.trim().match(/^#([0-9a-fA-F]{6})$/);
+  if (!match) return null;
+  const n = Number.parseInt(match[1], 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function toHex(r: number, g: number, b: number): string {
+  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+  return `#${[clamp(r), clamp(g), clamp(b)]
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+/** Mix toward black (amount 0–1) or white. */
+export function mixHex(hex: string, toward: "black" | "white", amount: number): string {
+  const rgb = parseHex(hex);
+  if (!rgb) return hex;
+  const t = toward === "black" ? 0 : 255;
+  return toHex(
+    rgb.r + (t - rgb.r) * amount,
+    rgb.g + (t - rgb.g) * amount,
+    rgb.b + (t - rgb.b) * amount,
+  );
+}
+
+/** Build a usable dark palette from a light one (legacy themes / new-theme defaults). */
+export function deriveDarkPalette(light: ModePalette): ModePalette {
+  return {
+    primary: mixHex(light.primary, "white", 0.15),
+    accent: mixHex(light.primary, "black", 0.65),
+    background: mixHex(light.primary, "black", 0.88),
+    foreground: mixHex(light.accent, "white", 0.35),
+  };
+}
+
+export function isModePalette(value: unknown): value is ModePalette {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.primary === "string" &&
+    typeof v.accent === "string" &&
+    typeof v.background === "string" &&
+    typeof v.foreground === "string"
+  );
+}
+
+export function isThemePalettes(value: unknown): value is ThemePalettes {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Record<string, unknown>;
+  return isModePalette(v.light) && isModePalette(v.dark);
+}
+
+/** Flat legacy custom theme from JSONB. */
+export function isFlatThemeColors(value: unknown): value is FlatThemeColors & {
+  id?: string;
+  name?: string;
+} {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.primary === "string" &&
+    typeof v.accent === "string" &&
+    typeof v.background === "string" &&
+    typeof v.foreground === "string" &&
+    !("light" in v && "dark" in v)
+  );
+}
+
+/**
+ * Normalize any stored custom theme (dual or legacy flat) into ThemePalettes + id/name.
+ */
+export function normalizeCustomTheme(raw: unknown): CustomTheme | null {
+  if (!raw || typeof raw !== "object") return null;
+  const v = raw as Record<string, unknown>;
+  if (typeof v.id !== "string" || typeof v.name !== "string") return null;
+
+  if (isModePalette(v.light) && isModePalette(v.dark)) {
+    return {
+      id: v.id,
+      name: v.name,
+      light: { ...v.light },
+      dark: { ...v.dark },
+    };
+  }
+
+  if (isFlatThemeColors(v)) {
+    const light: ModePalette = {
+      primary: v.primary,
+      accent: v.accent,
+      background: v.background,
+      foreground: v.foreground,
+    };
+    return {
+      id: v.id,
+      name: v.name,
+      light,
+      dark: deriveDarkPalette(light),
+    };
+  }
+
+  return null;
+}
+
+export function normalizeCustomThemes(raw: unknown): CustomTheme[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => normalizeCustomTheme(item))
+    .filter((t): t is CustomTheme => t != null);
+}
+
+export const DEFAULT_CUSTOM_LIGHT: ModePalette = {
+  primary: "#2563eb",
+  accent: "#dbeafe",
+  background: "#f8fafc",
+  foreground: "#0f172a",
+};
+
+export const DEFAULT_CUSTOM_PALETTES: ThemePalettes = {
+  light: DEFAULT_CUSTOM_LIGHT,
+  dark: deriveDarkPalette(DEFAULT_CUSTOM_LIGHT),
+};
 
 export const BUILTIN_THEMES: ThemePreset[] = [
   {
@@ -34,10 +165,18 @@ export const BUILTIN_THEMES: ThemePreset[] = [
     name: "Ocean",
     description: "Cool blues and teal accents",
     colors: {
-      primary: "#0f766e",
-      accent: "#ccfbf1",
-      background: "#f0fdfa",
-      foreground: "#134e4a",
+      light: {
+        primary: "#0f766e",
+        accent: "#ccfbf1",
+        background: "#f0fdfa",
+        foreground: "#134e4a",
+      },
+      dark: {
+        primary: "#2dd4bf",
+        accent: "#115e59",
+        background: "#042f2e",
+        foreground: "#ccfbf1",
+      },
     },
   },
   {
@@ -45,10 +184,18 @@ export const BUILTIN_THEMES: ThemePreset[] = [
     name: "Forest",
     description: "Deep greens for focus",
     colors: {
-      primary: "#166534",
-      accent: "#dcfce7",
-      background: "#f0fdf4",
-      foreground: "#14532d",
+      light: {
+        primary: "#166534",
+        accent: "#dcfce7",
+        background: "#f0fdf4",
+        foreground: "#14532d",
+      },
+      dark: {
+        primary: "#4ade80",
+        accent: "#14532d",
+        background: "#052e16",
+        foreground: "#dcfce7",
+      },
     },
   },
   {
@@ -56,10 +203,18 @@ export const BUILTIN_THEMES: ThemePreset[] = [
     name: "Rose",
     description: "Warm rose and soft blush",
     colors: {
-      primary: "#be123c",
-      accent: "#ffe4e6",
-      background: "#fff1f2",
-      foreground: "#881337",
+      light: {
+        primary: "#be123c",
+        accent: "#ffe4e6",
+        background: "#fff1f2",
+        foreground: "#881337",
+      },
+      dark: {
+        primary: "#fb7185",
+        accent: "#9f1239",
+        background: "#4c0519",
+        foreground: "#ffe4e6",
+      },
     },
   },
   {
@@ -67,10 +222,18 @@ export const BUILTIN_THEMES: ThemePreset[] = [
     name: "Sunset",
     description: "Amber and coral energy",
     colors: {
-      primary: "#c2410c",
-      accent: "#ffedd5",
-      background: "#fff7ed",
-      foreground: "#7c2d12",
+      light: {
+        primary: "#c2410c",
+        accent: "#ffedd5",
+        background: "#fff7ed",
+        foreground: "#7c2d12",
+      },
+      dark: {
+        primary: "#fb923c",
+        accent: "#9a3412",
+        background: "#431407",
+        foreground: "#ffedd5",
+      },
     },
   },
 ];
@@ -83,4 +246,13 @@ export function isBuiltinThemeId(id: string): id is BuiltinThemeId {
 
 export function getBuiltinTheme(id: string): ThemePreset | undefined {
   return BUILTIN_THEMES.find((t) => t.id === id);
+}
+
+export function resolveThemePalettes(
+  activeThemeId: string,
+  customs: CustomTheme[],
+): ThemePalettes | null {
+  const builtin = getBuiltinTheme(activeThemeId);
+  if (builtin) return builtin.colors;
+  return customs.find((t) => t.id === activeThemeId) ?? null;
 }

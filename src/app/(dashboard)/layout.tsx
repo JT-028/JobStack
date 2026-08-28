@@ -1,6 +1,11 @@
 import { AppShell } from "@/components/layout/AppShell";
+import { AppearanceBootScript } from "@/components/theme/appearance-boot-script";
 import { auth } from "@/lib/auth";
 import { getSession, requireUser } from "@/lib/session";
+import {
+  getOrCreateAppearance,
+  toBootPayload,
+} from "@/lib/theme/appearance";
 import { normalizeAvatarUrl } from "@/lib/utils";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -19,16 +24,22 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
+  const appearance = await getOrCreateAppearance(user.id);
+
   return (
-    <AppShell
-      user={{
-        name: user.name,
-        email: user.email,
-        image: normalizeAvatarUrl(user.image),
-        role: user.role,
-      }}
-    >
-      {children}
-    </AppShell>
+    <>
+      <AppearanceBootScript payload={toBootPayload(appearance)} />
+      <AppShell
+        user={{
+          name: user.name,
+          email: user.email,
+          image: normalizeAvatarUrl(user.image),
+          role: user.role,
+        }}
+        appearance={appearance}
+      >
+        {children}
+      </AppShell>
+    </>
   );
 }

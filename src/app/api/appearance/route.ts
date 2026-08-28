@@ -5,36 +5,18 @@ import { db } from "@/lib/db";
 import { userAppearance, type CustomThemeRecord } from "@/lib/schema";
 import { requireUser } from "@/lib/session";
 import {
+  getOrCreateAppearance,
+  type AppearancePrefs,
+} from "@/lib/theme/appearance";
+import {
   BUILTIN_THEME_IDS,
   isBuiltinThemeId,
   MAX_CUSTOM_THEMES,
+  normalizeCustomThemes,
 } from "@/lib/theme/presets";
 import { appearancePatchSchema } from "@/lib/validations";
 
-export type AppearancePrefs = {
-  activeThemeId: string;
-  customThemes: CustomThemeRecord[];
-};
-
-async function getOrCreateAppearance(userId: string): Promise<AppearancePrefs> {
-  const existing = await db.query.userAppearance.findFirst({
-    where: eq(userAppearance.userId, userId),
-  });
-  if (existing) {
-    return {
-      activeThemeId: existing.activeThemeId,
-      customThemes: existing.customThemes ?? [],
-    };
-  }
-
-  await db.insert(userAppearance).values({
-    userId,
-    activeThemeId: "default",
-    customThemes: [],
-  });
-
-  return { activeThemeId: "default", customThemes: [] };
-}
+export type { AppearancePrefs };
 
 function isActiveThemeValid(
   activeThemeId: string,
@@ -69,7 +51,10 @@ export async function PATCH(request: Request) {
   }
 
   const current = await getOrCreateAppearance(user.id);
-  const nextCustoms = parsed.data.customThemes ?? current.customThemes;
+  const nextCustoms: CustomThemeRecord[] =
+    parsed.data.customThemes != null
+      ? normalizeCustomThemes(parsed.data.customThemes)
+      : current.customThemes;
   const nextActive = parsed.data.activeThemeId ?? current.activeThemeId;
 
   if (nextCustoms.length > MAX_CUSTOM_THEMES) {
@@ -79,6 +64,13 @@ export async function PATCH(request: Request) {
       400,
       "customThemes",
     );
+  }
+
+  if (
+    parsed.data.customThemes != null &&
+    nextCustoms.length !== parsed.data.customThemes.length
+  ) {
+    return fail("VALIDATION", "Invalid custom theme payload", 400, "customThemes");
   }
 
   const ids = nextCustoms.map((t) => t.id);
@@ -95,7 +87,6 @@ export async function PATCH(request: Request) {
     );
   }
 
-  // Ensure builtins list stays available for clients (not stored)
   void BUILTIN_THEME_IDS;
 
   await db

@@ -2,7 +2,10 @@ import { cn } from "@/lib/utils";
 
 type JobStackLogoProps = {
   className?: string;
-  /** When true, invert/force light mark for dark backgrounds */
+  /**
+   * Force a light (white) mark for dark solid backgrounds.
+   * Prefer omitting this and letting dark: invert handle light/dark surfaces.
+   */
   light?: boolean;
   size?: number;
   alt?: string;
@@ -15,18 +18,19 @@ export function JobStackLogo({
   alt = "JobStack",
 }: JobStackLogoProps) {
   return (
-    // SVG logo — use img so we don't need Next Image SVG config
+    // Transparent PNG mark — CSS filter adapts to light/dark without a circle tile
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/icons/jobstack-icon.svg"
+      src="/icons/jobstack-mark.png"
       alt={alt}
       width={size}
       height={size}
       className={cn(
-        "size-full object-contain",
-        light && "brightness-0 invert",
+        "object-contain",
+        light ? "brightness-0 invert" : "brightness-0 dark:invert",
         className,
       )}
+      style={{ width: size, height: size }}
     />
   );
 }

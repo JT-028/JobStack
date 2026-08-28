@@ -142,13 +142,19 @@ export const activityLog = pgTable("activity_log", {
 });
 
 /** Per-user color theme prefs (built-in + up to 3 customs). */
-export type CustomThemeRecord = {
-  id: string;
-  name: string;
+export type ModePaletteRecord = {
   primary: string;
   accent: string;
   background: string;
   foreground: string;
+};
+
+/** Dual light/dark palettes. Legacy flat themes are normalized on read. */
+export type CustomThemeRecord = {
+  id: string;
+  name: string;
+  light: ModePaletteRecord;
+  dark: ModePaletteRecord;
 };
 
 export const userAppearance = pgTable("user_appearance", {

@@ -85,7 +85,23 @@ const hexColor = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, "Use a 6-digit hex color, e.g. #2563eb");
 
-export const customThemeSchema = z.object({
+const modePaletteSchema = z.object({
+  primary: hexColor,
+  accent: hexColor,
+  background: hexColor,
+  foreground: hexColor,
+});
+
+/** Dual light/dark theme (current). */
+const dualCustomThemeSchema = z.object({
+  id: z.string().min(1).max(64),
+  name: z.string().trim().min(1, "Name is required").max(40),
+  light: modePaletteSchema,
+  dark: modePaletteSchema,
+});
+
+/** Legacy flat theme — accepted then normalized server-side. */
+const flatCustomThemeSchema = z.object({
   id: z.string().min(1).max(64),
   name: z.string().trim().min(1, "Name is required").max(40),
   primary: hexColor,
@@ -93,6 +109,11 @@ export const customThemeSchema = z.object({
   background: hexColor,
   foreground: hexColor,
 });
+
+export const customThemeSchema = z.union([
+  dualCustomThemeSchema,
+  flatCustomThemeSchema,
+]);
 
 export const appearancePatchSchema = z
   .object({

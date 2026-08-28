@@ -1,4 +1,4 @@
-import type { CoreThemeColors } from "@/lib/theme/presets";
+import type { ModePalette } from "@/lib/theme/presets";
 
 const HEX_RE = /^#([0-9a-fA-F]{6})$/;
 
@@ -65,11 +65,11 @@ export function clearThemeOverrides(root: HTMLElement = document.documentElement
 }
 
 /**
- * Apply core theme colors as CSS variable overrides on the document root.
- * Derived tokens (card, muted, sidebar, ring) are inferred from the core set.
+ * Apply one mode palette (light or dark slice of a theme) as CSS variables.
+ * Call again when next-themes resolvedTheme flips so each theme owns both modes.
  */
 export function applyThemeColors(
-  colors: CoreThemeColors,
+  colors: ModePalette,
   root: HTMLElement = document.documentElement,
 ) {
   const primaryFg = contrastingForeground(colors.primary);

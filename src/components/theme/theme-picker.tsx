@@ -38,7 +38,7 @@ export function ThemePicker({ compact = false, showManageLink = false }: Props) 
         <div>
           <h3 className="text-sm font-semibold">Built-in themes</h3>
           <p className="text-xs text-muted-foreground">
-            Pick a palette. Light/dark mode still applies on top.
+            Each theme includes its own light and dark colors.
           </p>
         </div>
         <div
@@ -53,12 +53,12 @@ export function ThemePicker({ compact = false, showManageLink = false }: Props) 
             const selected = activeThemeId === preset.id;
             const swatches = preset.colors
               ? [
-                  preset.colors.primary,
-                  preset.colors.accent,
-                  preset.colors.background,
-                  preset.colors.foreground,
+                  preset.colors.light.primary,
+                  preset.colors.light.background,
+                  preset.colors.dark.primary,
+                  preset.colors.dark.background,
                 ]
-              : ["#0f172a", "#e2e8f0", "#ffffff", "#0f172a"];
+              : ["#0f172a", "#ffffff", "#e2e8f0", "#020817"];
             return (
               <button
                 key={preset.id}
@@ -122,8 +122,7 @@ export function ThemePicker({ compact = false, showManageLink = false }: Props) 
 
         {customThemes.length === 0 && editing === null ? (
           <p className="rounded-lg border border-dashed px-3 py-4 text-xs text-muted-foreground">
-            No custom themes yet. Create one with your own primary, accent,
-            background, and foreground colors.
+            No custom themes yet. Create one with light and dark color sets.
           </p>
         ) : (
           <div className="space-y-2" role="radiogroup" aria-label="Custom themes">
@@ -147,15 +146,18 @@ export function ThemePicker({ compact = false, showManageLink = false }: Props) 
                     onClick={() => void setActiveThemeId(theme.id)}
                   >
                     <span className="flex gap-0.5">
-                      {[theme.primary, theme.accent, theme.background, theme.foreground].map(
-                        (c, i) => (
-                          <span
-                            key={`${theme.id}-s-${i}`}
-                            className="size-3.5 rounded-full border border-border"
-                            style={{ backgroundColor: c }}
-                          />
-                        ),
-                      )}
+                      {[
+                        theme.light.primary,
+                        theme.light.background,
+                        theme.dark.primary,
+                        theme.dark.background,
+                      ].map((c, i) => (
+                        <span
+                          key={`${theme.id}-s-${i}`}
+                          className="size-3.5 rounded-full border border-border"
+                          style={{ backgroundColor: c }}
+                        />
+                      ))}
                     </span>
                     <span className="truncate text-sm font-medium">{theme.name}</span>
                     {selected ? <Check className="ms-auto size-3.5 shrink-0 text-primary" /> : null}

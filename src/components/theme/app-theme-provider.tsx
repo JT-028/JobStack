@@ -5,26 +5,25 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
 } from "react";
+import { useTheme } from "next-themes";
 
 import {
   applyThemeColors,
   clearThemeOverrides,
 } from "@/lib/theme/apply-theme";
+import type { AppearancePrefs } from "@/lib/theme/appearance";
 import {
   BUILTIN_THEMES,
-  getBuiltinTheme,
-  isBuiltinThemeId,
   MAX_CUSTOM_THEMES,
+  isBuiltinThemeId,
+  normalizeCustomThemes,
+  resolveThemePalettes,
   type CustomTheme,
 } from "@/lib/theme/presets";
-
-type AppearancePrefs = {
-  activeThemeId: string;
-  customThemes: CustomTheme[];
-};
 
 type AppThemeContextValue = {
   ready: boolean;
@@ -41,36 +40,24 @@ type AppThemeContextValue = {
 
 const AppThemeContext = createContext<AppThemeContextValue | null>(null);
 
-function resolveColors(
-  activeThemeId: string,
-  customs: CustomTheme[],
-): CustomTheme | null {
-  const builtin = getBuiltinTheme(activeThemeId);
-  if (builtin) {
-    return builtin.colors
-      ? { id: builtin.id, name: builtin.name, ...builtin.colors }
-      : null;
-  }
-  return customs.find((t) => t.id === activeThemeId) ?? null;
+function clearAppearanceBootStyle() {
+  document.getElementById("appearance-boot")?.remove();
 }
 
-function applyActive(activeThemeId: string, customs: CustomTheme[]) {
+function applyActive(
+  activeThemeId: string,
+  customs: CustomTheme[],
+  mode: "light" | "dark",
+) {
   if (typeof document === "undefined") return;
-  if (activeThemeId === "default" || (isBuiltinThemeId(activeThemeId) && !getBuiltinTheme(activeThemeId)?.colors)) {
+  // Server boot <style> is only for first paint; React takes over from here
+  clearAppearanceBootStyle();
+  const palettes = resolveThemePalettes(activeThemeId, customs);
+  if (!palettes) {
     clearThemeOverrides();
     return;
   }
-  const theme = resolveColors(activeThemeId, customs);
-  if (!theme) {
-    clearThemeOverrides();
-    return;
-  }
-  applyThemeColors({
-    primary: theme.primary,
-    accent: theme.accent,
-    background: theme.background,
-    foreground: theme.foreground,
-  });
+  applyThemeColors(palettes[mode]);
 }
 
 async function fetchPrefs(): Promise<AppearancePrefs> {
@@ -79,7 +66,11 @@ async function fetchPrefs(): Promise<AppearancePrefs> {
   if (!res.ok || json.error) {
     throw new Error(json.error?.message ?? "Failed to load appearance");
   }
-  return json.data as AppearancePrefs;
+  const data = json.data as AppearancePrefs;
+  return {
+    activeThemeId: data.activeThemeId,
+    customThemes: normalizeCustomThemes(data.customThemes),
+  };
 }
 
 async function patchPrefs(body: Partial<AppearancePrefs>): Promise<AppearancePrefs> {
@@ -92,7 +83,11 @@ async function patchPrefs(body: Partial<AppearancePrefs>): Promise<AppearancePre
   if (!res.ok || json.error) {
     throw new Error(json.error?.message ?? "Failed to save appearance");
   }
-  return json.data as AppearancePrefs;
+  const data = json.data as AppearancePrefs;
+  return {
+    activeThemeId: data.activeThemeId,
+    customThemes: normalizeCustomThemes(data.customThemes),
+  };
 }
 
 export function AppThemeProvider({
@@ -102,20 +97,32 @@ export function AppThemeProvider({
   children: React.ReactNode;
   initial?: AppearancePrefs | null;
 }) {
-  const [ready, setReady] = useState(Boolean(initial));
+  const { resolvedTheme } = useTheme();
+  const mode: "light" | "dark" | null =
+    resolvedTheme === "light" || resolvedTheme === "dark"
+      ? resolvedTheme
+      : null;
+
+  const hasServerInitial = Boolean(initial);
+  const [ready, setReady] = useState(hasServerInitial);
   const [activeThemeId, setActiveThemeIdState] = useState(
     initial?.activeThemeId ?? "default",
   );
   const [customThemes, setCustomThemes] = useState<CustomTheme[]>(
-    initial?.customThemes ?? [],
+    () => normalizeCustomThemes(initial?.customThemes ?? []),
   );
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    applyActive(activeThemeId, customThemes);
-  }, [activeThemeId, customThemes]);
+  // Boot script already painted the account theme. Re-apply once next-themes
+  // resolves, and whenever the active theme or mode changes — never flash Default first.
+  useLayoutEffect(() => {
+    if (!mode) return;
+    applyActive(activeThemeId, customThemes, mode);
+  }, [activeThemeId, customThemes, mode]);
 
+  // Only fetch when the server did not seed prefs (avoids post-login flash)
   useEffect(() => {
+    if (hasServerInitial) return;
     let cancelled = false;
     (async () => {
       try {
@@ -133,7 +140,7 @@ export function AppThemeProvider({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [hasServerInitial]);
 
   const setActiveThemeId = useCallback(
     async (id: string) => {
