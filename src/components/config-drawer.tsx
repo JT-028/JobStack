@@ -1,11 +1,12 @@
 "use client"
 
-import { Moon, Settings, Sun, Monitor } from "lucide-react"
-import { RadioGroup as RadioGroupPrimitive } from "radix-ui"
+import { useEffect, useState } from "react"
+import { Monitor, Moon, Settings, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
 
-import { cn } from "@/lib/utils"
+import { ThemePicker } from "@/components/theme/theme-picker"
 import { Button } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
 import {
   Sheet,
   SheetContent,
@@ -14,9 +15,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { cn } from "@/lib/utils"
 
-const Radio = RadioGroupPrimitive.Root
-const RadioItem = RadioGroupPrimitive.Item
+const MODE_OPTIONS = [
+  { value: "system" as const, label: "System", icon: Monitor },
+  { value: "light" as const, label: "Light", icon: Sun },
+  { value: "dark" as const, label: "Dark", icon: Moon },
+]
 
 export function ConfigDrawer() {
   return (
@@ -31,64 +36,62 @@ export function ConfigDrawer() {
           <Settings aria-hidden="true" />
         </Button>
       </SheetTrigger>
-      <SheetContent className="flex flex-col">
+      <SheetContent className="flex w-full flex-col sm:max-w-md">
         <SheetHeader className="pb-0 text-start">
           <SheetTitle>Theme Settings</SheetTitle>
           <SheetDescription>
-            Choose light, dark, or system appearance.
+            Color mode, built-in palettes, and your custom themes.
           </SheetDescription>
         </SheetHeader>
-        <div className="space-y-6 overflow-y-auto px-4">
-          <ThemeConfig />
+        <div className="space-y-6 overflow-y-auto px-4 pb-6">
+          <ColorModeConfig />
+          <Separator />
+          <ThemePicker compact showManageLink />
         </div>
       </SheetContent>
     </Sheet>
   )
 }
 
-function ThemeConfig() {
+function ColorModeConfig() {
   const { theme, setTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => setMounted(true), [])
 
   return (
     <div>
       <div className="mb-2 text-sm font-semibold text-muted-foreground">
-        Theme
+        Color mode
       </div>
-      <Radio
-        value={theme}
-        onValueChange={setTheme}
-        className="grid w-full max-w-md grid-cols-3 gap-4"
-        aria-label="Select theme preference"
-        aria-describedby="theme-description"
+      <div
+        className="grid w-full grid-cols-3 gap-2"
+        role="radiogroup"
+        aria-label="Select color mode"
       >
-        {[
-          { value: "system", label: "System", icon: Monitor },
-          { value: "light", label: "Light", icon: Sun },
-          { value: "dark", label: "Dark", icon: Moon },
-        ].map((item) => (
-          <RadioItem
-            key={item.value}
-            value={item.value}
-            className={cn(
-              "group outline-none transition duration-200 ease-in"
-            )}
-            aria-label={`Select ${item.label.toLowerCase()}`}
-          >
-            <div
+        {MODE_OPTIONS.map((item) => {
+          const selected = mounted && theme === item.value
+          return (
+            <button
+              key={item.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              disabled={!mounted}
+              onClick={() => setTheme(item.value)}
               className={cn(
-                "relative flex flex-col items-center gap-2 rounded-[6px] p-3 ring-[1px] ring-border",
-                "group-data-[state=checked]:shadow-2xl group-data-[state=checked]:ring-primary",
-                "group-focus-visible:ring-2"
+                "flex flex-col items-center gap-1.5 rounded-lg border p-2.5 text-xs transition-colors outline-none",
+                "hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/30",
+                selected
+                  ? "border-primary bg-primary/5 ring-1 ring-primary/20"
+                  : "border-border bg-card",
               )}
             >
-              <item.icon className="size-5" aria-hidden="true" />
-              <span className="text-xs">{item.label}</span>
-            </div>
-          </RadioItem>
-        ))}
-      </Radio>
-      <div id="theme-description" className="sr-only">
-        Choose between system preference, light mode, or dark mode
+              <item.icon className="size-4" aria-hidden="true" />
+              {item.label}
+            </button>
+          )
+        })}
       </div>
     </div>
   )

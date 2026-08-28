@@ -27,11 +27,18 @@ function Avatar({
 
 function AvatarImage({
   className,
+  src,
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
+  // Never render <img src=""> — React warns and browsers may re-fetch the page.
+  const resolvedSrc =
+    typeof src === "string" && src.trim().length > 0 ? src.trim() : undefined
+  if (!resolvedSrc) return null
+
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
+      src={resolvedSrc}
       className={cn(
         "aspect-square size-full rounded-full object-cover",
         className

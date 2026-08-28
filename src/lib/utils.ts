@@ -68,3 +68,15 @@ export function getDisplayNameInitials(displayName: string): string {
   const last = parts[parts.length - 1]?.[0] ?? "";
   return (first + last).toUpperCase();
 }
+
+/**
+ * Treat blank/whitespace avatar values as missing so we never pass `src=""`.
+ * React warns (and browsers may re-request the page) when img src is empty.
+ */
+export function normalizeAvatarUrl(
+  image?: string | null,
+): string | null {
+  if (typeof image !== "string") return null;
+  const trimmed = image.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}

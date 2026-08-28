@@ -81,6 +81,30 @@ export const resetPasswordSchema = z
     path: ["confirmPassword"],
   });
 
+const hexColor = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/, "Use a 6-digit hex color, e.g. #2563eb");
+
+export const customThemeSchema = z.object({
+  id: z.string().min(1).max(64),
+  name: z.string().trim().min(1, "Name is required").max(40),
+  primary: hexColor,
+  accent: hexColor,
+  background: hexColor,
+  foreground: hexColor,
+});
+
+export const appearancePatchSchema = z
+  .object({
+    activeThemeId: z.string().min(1).max(64).optional(),
+    customThemes: z.array(customThemeSchema).max(3).optional(),
+  })
+  .refine((value) => value.activeThemeId != null || value.customThemes != null, {
+    message: "Provide activeThemeId and/or customThemes",
+  });
+
 export type ApplicationInput = z.infer<typeof applicationSchema>;
 export type StatusInput = z.infer<typeof statusSchema>;
 export type TagInput = z.infer<typeof tagSchema>;
+export type CustomThemeInput = z.infer<typeof customThemeSchema>;
+export type AppearancePatchInput = z.infer<typeof appearancePatchSchema>;

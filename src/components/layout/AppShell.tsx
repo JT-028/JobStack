@@ -4,14 +4,15 @@ import { ApplicationDialog } from "@/components/forms/ApplicationDialog";
 import { ConfigDrawer } from "@/components/config-drawer";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Header } from "@/components/layout/header";
-import { TopNav } from "@/components/layout/top-nav";
 import { ProfileDropdown } from "@/components/profile-dropdown";
 import { Search } from "@/components/search";
-import { ThemeSwitch } from "@/components/theme-switch";
+import { CoolThemeToggle } from "@/components/lightswind/cool-theme-toggle";
+import { AppThemeProvider } from "@/components/theme/app-theme-provider";
 import { Button } from "@/components/ui/button";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { SearchProvider } from "@/context/search-provider";
-import { isAdminRole } from "@/lib/roles";
+import { authClient } from "@/lib/auth-client";
+import { normalizeAvatarUrl } from "@/lib/utils";
 import { Plus } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -25,51 +26,52 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const admin = isAdminRole(user.role);
-
-  const links = useMemo(() => {
-    const base = [
-      { title: "Board", href: "/dashboard/board" },
-      { title: "Table", href: "/dashboard/table" },
-      { title: "Stats", href: "/dashboard/stats" },
-      { title: "Settings", href: "/dashboard/settings" },
-    ];
-    const withAdmin = admin
-      ? [...base, { title: "Users", href: "/dashboard/admin/users" }]
-      : base;
-    return withAdmin.map((link) => ({
-      ...link,
-      isActive: pathname === link.href || pathname.startsWith(`${link.href}/`),
-    }));
-  }, [admin, pathname]);
+  // Prefer live client session so avatar/name updates without a full page refresh
+  // after authClient.updateUser (e.g. profile photo upload).
+  const { data: session } = authClient.useSession();
+  const liveUser = useMemo(() => {
+    const sessionUser = session?.user;
+    const rawImage =
+      sessionUser && "image" in sessionUser
+        ? ((sessionUser.image as string | null | undefined) ?? null)
+        : (user.image ?? null);
+    return {
+      name: sessionUser?.name ?? user.name,
+      email: sessionUser?.email ?? user.email,
+      image: normalizeAvatarUrl(rawImage),
+      role:
+        (sessionUser as { role?: string | null } | undefined)?.role ?? user.role,
+    };
+  }, [session?.user, user.email, user.image, user.name, user.role]);
 
   const showAddApplication =
     pathname.startsWith("/dashboard/table") || pathname.startsWith("/dashboard/stats");
 
   return (
-    <SearchProvider>
-      <SidebarProvider>
-        <AppSidebar user={user} />
-        <SidebarInset>
-          <Header fixed>
-            <TopNav links={links} className="me-auto" />
-            <div className="ms-auto flex items-center gap-2">
-              {showAddApplication ? (
-                <Button type="button" size="sm" onClick={() => setDialogOpen(true)}>
-                  <Plus data-icon="inline-start" />
-                  Add application
-                </Button>
-              ) : null}
-              <Search />
-              <ThemeSwitch />
-              <ConfigDrawer />
-              <ProfileDropdown user={user} />
-            </div>
-          </Header>
-          <div className="flex flex-1 flex-col gap-4 px-4 pb-6 pt-0">{children}</div>
-        </SidebarInset>
-        <ApplicationDialog open={dialogOpen} onOpenChange={setDialogOpen} />
-      </SidebarProvider>
-    </SearchProvider>
+    <AppThemeProvider>
+      <SearchProvider>
+        <SidebarProvider>
+          <AppSidebar user={liveUser} />
+          <SidebarInset>
+            <Header fixed>
+              <div className="ms-auto flex items-center gap-2">
+                {showAddApplication ? (
+                  <Button type="button" size="sm" onClick={() => setDialogOpen(true)}>
+                    <Plus data-icon="inline-start" />
+                    Add application
+                  </Button>
+                ) : null}
+                <Search />
+                <CoolThemeToggle size="sm" />
+                <ConfigDrawer />
+                <ProfileDropdown user={liveUser} />
+              </div>
+            </Header>
+            <div className="flex flex-1 flex-col gap-4 px-4 pb-6 pt-0">{children}</div>
+          </SidebarInset>
+          <ApplicationDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+        </SidebarProvider>
+      </SearchProvider>
+    </AppThemeProvider>
   );
 }

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
-import { getDisplayNameInitials } from "@/lib/utils"
+import { getDisplayNameInitials, normalizeAvatarUrl } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -28,6 +28,7 @@ type ProfileDropdownProps = {
 
 export function ProfileDropdown({ user }: ProfileDropdownProps) {
   const router = useRouter()
+  const avatarUrl = normalizeAvatarUrl(user.image)
 
   const handleSignOut = async () => {
     await authClient.signOut()
@@ -39,7 +40,9 @@ export function ProfileDropdown({ user }: ProfileDropdownProps) {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-8 w-8 rounded-full">
           <Avatar className="h-8 w-8">
-            <AvatarImage src={user.image ?? undefined} alt={user.name} />
+            {avatarUrl ? (
+              <AvatarImage src={avatarUrl} alt={user.name} />
+            ) : null}
             <AvatarFallback>{getDisplayNameInitials(user.name)}</AvatarFallback>
           </Avatar>
         </Button>
@@ -56,7 +59,7 @@ export function ProfileDropdown({ user }: ProfileDropdownProps) {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
-            <Link href="/dashboard/settings">
+            <Link href="/dashboard/settings/account">
               Settings
               <DropdownMenuShortcut>⌘S</DropdownMenuShortcut>
             </Link>

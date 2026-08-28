@@ -18,14 +18,26 @@ import { BarChart3, Briefcase, LayoutGrid, Settings, Table2, Users } from "lucid
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const NAV = [
+type NavItem = {
+  href: string;
+  title: string;
+  icon: typeof LayoutGrid;
+  matchPrefix?: string;
+};
+
+const NAV: NavItem[] = [
   { href: "/dashboard/board", title: "Board", icon: LayoutGrid },
   { href: "/dashboard/table", title: "Table", icon: Table2 },
   { href: "/dashboard/stats", title: "Stats", icon: BarChart3 },
-  { href: "/dashboard/settings", title: "Settings", icon: Settings },
+  {
+    href: "/dashboard/settings/account",
+    title: "Settings",
+    icon: Settings,
+    matchPrefix: "/dashboard/settings",
+  },
 ];
 
-const ADMIN_NAV = [
+const ADMIN_NAV: NavItem[] = [
   { href: "/dashboard/admin/users", title: "Users", icon: Users },
 ];
 
@@ -64,7 +76,7 @@ export function AppSidebar({
               <SidebarMenuItem key={item.href}>
                 <SidebarMenuButton
                   asChild
-                  isActive={pathname.startsWith(item.href)}
+                  isActive={pathname.startsWith(item.matchPrefix ?? item.href)}
                   tooltip={item.title}
                 >
                   <Link href={item.href}>

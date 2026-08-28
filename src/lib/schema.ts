@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm";
 import {
   boolean,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -140,11 +141,44 @@ export const activityLog = pgTable("activity_log", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
-export const userRelations = relations(user, ({ many }) => ({
+/** Per-user color theme prefs (built-in + up to 3 customs). */
+export type CustomThemeRecord = {
+  id: string;
+  name: string;
+  primary: string;
+  accent: string;
+  background: string;
+  foreground: string;
+};
+
+export const userAppearance = pgTable("user_appearance", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  activeThemeId: text("active_theme_id").notNull().default("default"),
+  customThemes: jsonb("custom_themes")
+    .$type<CustomThemeRecord[]>()
+    .notNull()
+    .default([]),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const userRelations = relations(user, ({ many, one }) => ({
   sessions: many(session),
   accounts: many(account),
   applications: many(jobApplications),
   tags: many(jobTags),
+  appearance: one(userAppearance, {
+    fields: [user.id],
+    references: [userAppearance.userId],
+  }),
+}));
+
+export const userAppearanceRelations = relations(userAppearance, ({ one }) => ({
+  user: one(user, {
+    fields: [userAppearance.userId],
+    references: [user.id],
+  }),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({

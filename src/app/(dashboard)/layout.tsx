@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/layout/AppShell";
 import { auth } from "@/lib/auth";
 import { getSession, requireUser } from "@/lib/session";
+import { normalizeAvatarUrl } from "@/lib/utils";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -23,7 +24,7 @@ export default async function DashboardLayout({
       user={{
         name: user.name,
         email: user.email,
-        image: user.image,
+        image: normalizeAvatarUrl(user.image),
         role: user.role,
       }}
     >
