@@ -380,6 +380,38 @@ export function KanbanBoard() {
           restoreOnCancel
           className="min-w-0"
         >
+          {isMobile ? (
+            <div className="flex flex-col gap-3">
+              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                {visibleStatuses.map((status) => (
+                  <Button
+                    key={status}
+                    type="button"
+                    size="sm"
+                    variant={status === activeMobileStatus ? "default" : "outline"}
+                    className="shrink-0"
+                    onClick={() => setMobileStatus(status)}
+                  >
+                    {STATUS_LABELS[status]}
+                    <span className="tabular-nums text-xs opacity-70">
+                      {columns[status]?.length ?? 0}
+                    </span>
+                  </Button>
+                ))}
+              </div>
+              <ReuiKanbanBoard className="flex min-h-[20rem] auto-rows-auto grid-cols-none flex-row items-stretch overflow-visible pb-2">
+                <KanbanColumn
+                  status={activeMobileStatus}
+                  applications={columns[activeMobileStatus] ?? []}
+                  fullWidth
+                  onToggle={() => undefined}
+                  onAdd={() => openCreate(activeMobileStatus)}
+                  onEdit={openEdit}
+                  onArchive={setArchiveTarget}
+                />
+              </ReuiKanbanBoard>
+            </div>
+          ) : (
           <ReuiKanbanBoard className="flex h-[calc(100svh-9rem)] min-h-[32rem] auto-rows-auto grid-cols-none flex-row items-stretch gap-3 overflow-x-auto pb-2 sm:grid-cols-none">
             {visibleStatuses.map((status) => (
               <KanbanColumn
@@ -394,6 +426,7 @@ export function KanbanBoard() {
               />
             ))}
           </ReuiKanbanBoard>
+          )}
           <KanbanOverlay>
             {({ value, variant }) => {
               if (variant === "column") {

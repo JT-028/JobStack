@@ -88,7 +88,7 @@ export function StatsDashboard() {
             See how your search is converting over time.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="-mx-1 flex max-w-full items-center gap-2 overflow-x-auto px-1 pb-1">
           {RANGES.map((item) => (
             <Button
               key={item.id}
@@ -96,13 +96,14 @@ export function StatsDashboard() {
               size="sm"
               variant={range === item.id ? "default" : "outline"}
               onClick={() => setRange(item.id)}
+              className="shrink-0"
             >
               {item.label}
             </Button>
           ))}
-          <Button type="button" size="sm" onClick={handleDownload}>
+          <Button type="button" size="sm" onClick={handleDownload} className="shrink-0">
             <Download data-icon="inline-start" />
-            Download
+            <span className="hidden sm:inline">Download</span>
           </Button>
         </div>
       </div>

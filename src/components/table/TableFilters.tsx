@@ -33,7 +33,7 @@ export function TableFilters({
         className="md:max-w-sm"
       />
       <Select value={status || "all"} onValueChange={(value) => onStatusChange(value === "all" ? "" : value)}>
-        <SelectTrigger className="md:w-52">
+        <SelectTrigger className="w-full md:w-52">
           <SelectValue placeholder="All statuses" />
         </SelectTrigger>
         <SelectContent>

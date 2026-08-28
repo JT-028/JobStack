@@ -19,6 +19,7 @@ type Props = {
   applications: Application[];
   collapsed?: boolean;
   isOverlay?: boolean;
+  fullWidth?: boolean;
   onToggle: () => void;
   onAdd: () => void;
   onEdit: (application: Application) => void;
@@ -53,6 +54,7 @@ export function KanbanColumn({
   applications,
   collapsed,
   isOverlay,
+  fullWidth,
   onToggle,
   onAdd,
   onEdit,
@@ -82,10 +84,16 @@ export function KanbanColumn({
   return (
     <ReuiKanbanColumn
       value={status}
-      className="h-full min-h-[32rem] w-[280px] shrink-0"
+      className={cn(
+        "h-full shrink-0",
+        fullWidth ? "w-full min-w-0 min-h-[20rem]" : "min-h-[32rem] w-[280px]",
+      )}
     >
       <div
-        className="group flex h-full min-h-[32rem] cursor-pointer flex-col rounded-xl bg-muted/60 p-2"
+        className={cn(
+          "group flex h-full cursor-pointer flex-col rounded-xl bg-muted/60 p-2",
+          fullWidth ? "min-h-[20rem]" : "min-h-[32rem]",
+        )}
         onClick={(event) => {
           if (!isCollapseChromeClick(event.target)) return;
           onToggle();
@@ -99,26 +107,30 @@ export function KanbanColumn({
           <Badge variant="outline" size="sm">
             {applications.length}
           </Badge>
-          <Button
-            type="button"
-            size="icon-xs"
-            variant="ghost"
-            onClick={onToggle}
-            aria-label={`Collapse ${STATUS_LABELS[status]}`}
-            className={cn(
-              "opacity-0 transition-opacity",
-              "pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100",
-              "focus-visible:pointer-events-auto focus-visible:opacity-100",
-              "group-focus-within:pointer-events-auto group-focus-within:opacity-100",
-            )}
-          >
-            <ChevronsLeft />
-          </Button>
-          <KanbanColumnHandle asChild className="opacity-100">
-            <Button type="button" size="icon-xs" variant="ghost" aria-label="Reorder column">
-              <GripVertical />
+          {fullWidth ? null : (
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              onClick={onToggle}
+              aria-label={`Collapse ${STATUS_LABELS[status]}`}
+              className={cn(
+                "opacity-0 transition-opacity",
+                "pointer-events-none group-hover:pointer-events-auto group-hover:opacity-100",
+                "focus-visible:pointer-events-auto focus-visible:opacity-100",
+                "group-focus-within:pointer-events-auto group-focus-within:opacity-100",
+              )}
+            >
+              <ChevronsLeft />
             </Button>
-          </KanbanColumnHandle>
+          )}
+          {fullWidth ? null : (
+            <KanbanColumnHandle asChild className="opacity-100">
+              <Button type="button" size="icon-xs" variant="ghost" aria-label="Reorder column">
+                <GripVertical />
+              </Button>
+            </KanbanColumnHandle>
+          )}
         </header>
 
         <KanbanColumnContent

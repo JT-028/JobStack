@@ -27,7 +27,7 @@ export function NavUser({
 }: {
   user: { name: string; email: string; image?: string | null };
 }) {
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
   const router = useRouter();
   const initials = user.name.slice(0, 2).toUpperCase();
   const avatarUrl = normalizeAvatarUrl(user.image);
@@ -79,7 +79,7 @@ export function NavUser({
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings/account">
+                <Link href="/dashboard/settings/account" onClick={() => setOpenMobile(false)}>
                   <Settings />
                   Settings
                 </Link>

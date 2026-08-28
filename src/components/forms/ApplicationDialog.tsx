@@ -44,14 +44,17 @@ export function ApplicationDialog({ open, onOpenChange, application, defaultStat
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg" showCloseButton>
-        <DialogHeader>
+      <DialogContent
+        className="flex max-h-[min(92svh,44rem)] w-[calc(100%-1.5rem)] flex-col gap-3 overflow-hidden sm:max-w-lg"
+        showCloseButton
+      >
+        <DialogHeader className="shrink-0 pr-8">
           <DialogTitle>{application ? "Edit application" : "Add application"}</DialogTitle>
           <DialogDescription>
             Log a role you plan to apply for, or update an existing one.
           </DialogDescription>
         </DialogHeader>
-        <div className="-mx-4 max-h-[70vh] overflow-y-auto px-4 pb-2 no-scrollbar">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-0.5 pb-1">
           <ApplicationForm
             key={application?.id ?? defaultStatus ?? "new"}
             formId={formId}
@@ -63,7 +66,7 @@ export function ApplicationDialog({ open, onOpenChange, application, defaultStat
             submitting={submitting}
           />
         </div>
-        <DialogFooter>
+        <DialogFooter className="shrink-0 sm:justify-end">
           <DialogClose asChild>
             <Button variant="outline">Cancel</Button>
           </DialogClose>

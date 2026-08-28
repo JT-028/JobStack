@@ -58,20 +58,28 @@ export function AppShell({
           <AppSidebar user={liveUser} />
           <SidebarInset>
             <Header fixed>
-              <div className="ms-auto flex items-center gap-2">
+              <div className="ms-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
                 {showAddApplication ? (
-                  <Button type="button" size="sm" onClick={() => setDialogOpen(true)}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setDialogOpen(true)}
+                    aria-label="Add application"
+                    className="shrink-0"
+                  >
                     <Plus data-icon="inline-start" />
-                    Add application
+                    <span className="hidden sm:inline">Add application</span>
                   </Button>
                 ) : null}
                 <Search />
-                <CoolThemeToggle size="sm" />
+                <CoolThemeToggle size="sm" className="hidden sm:inline-flex" />
                 <ConfigDrawer />
                 <ProfileDropdown user={liveUser} />
               </div>
             </Header>
-            <div className="flex flex-1 flex-col gap-4 px-4 pb-6 pt-0">{children}</div>
+            <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-x-hidden px-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-0 sm:px-4 sm:pb-6">
+              {children}
+            </div>
           </SidebarInset>
           <ApplicationDialog open={dialogOpen} onOpenChange={setDialogOpen} />
         </SidebarProvider>

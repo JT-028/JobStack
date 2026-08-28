@@ -12,6 +12,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { JobStackLogo } from "@/components/brand/jobstack-logo";
 import { isAdminRole } from "@/lib/roles";
@@ -49,6 +50,8 @@ export function AppSidebar({
 }) {
   const pathname = usePathname();
   const admin = isAdminRole(user.role);
+  const { setOpenMobile } = useSidebar();
+  const closeMobile = () => setOpenMobile(false);
 
   return (
     <Sidebar collapsible="icon" variant="inset">
@@ -56,7 +59,7 @@ export function AppSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link href="/dashboard/board">
+              <Link href="/dashboard/board" onClick={closeMobile}>
                 <div className="flex aspect-square size-8 items-center justify-center overflow-hidden">
                   <JobStackLogo size={28} />
                 </div>
@@ -80,7 +83,7 @@ export function AppSidebar({
                   isActive={pathname.startsWith(item.matchPrefix ?? item.href)}
                   tooltip={item.title}
                 >
-                  <Link href={item.href}>
+                  <Link href={item.href} onClick={closeMobile}>
                     <item.icon />
                     <span>{item.title}</span>
                   </Link>
@@ -100,7 +103,7 @@ export function AppSidebar({
                     isActive={pathname.startsWith(item.href)}
                     tooltip={item.title}
                   >
-                    <Link href={item.href}>
+                    <Link href={item.href} onClick={closeMobile}>
                       <item.icon />
                       <span>{item.title}</span>
                     </Link>
