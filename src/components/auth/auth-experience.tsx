@@ -3,8 +3,9 @@
 import { JobStackLogo } from "@/components/brand/jobstack-logo";
 import AuthSectionOne from "@/components/ui/auth-section-1";
 import { authClient } from "@/lib/auth-client";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback } from "react";
+import { Suspense, useCallback, useMemo } from "react";
 
 type AuthExperienceProps = {
   initialMode: "signin" | "signup";
@@ -13,7 +14,10 @@ type AuthExperienceProps = {
 function AuthExperienceInner({ initialMode }: AuthExperienceProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") || "/dashboard/board";
+  const nextPath = useMemo(
+    () => safeRedirectPath(searchParams.get("next")),
+    [searchParams],
+  );
 
   const handleSuccess = useCallback(() => {
     router.push(nextPath);
@@ -52,7 +56,7 @@ function AuthExperienceInner({ initialMode }: AuthExperienceProps) {
       onSignUp={async ({ name, email, password }) => {
         const callbackURL =
           typeof window !== "undefined"
-            ? `${window.location.origin}${nextPath.startsWith("/") ? nextPath : `/${nextPath}`}`
+            ? `${window.location.origin}${nextPath}`
             : nextPath;
         const result = await authClient.signUp.email({
           name,
@@ -68,7 +72,7 @@ function AuthExperienceInner({ initialMode }: AuthExperienceProps) {
       onResendVerification={async (email) => {
         const callbackURL =
           typeof window !== "undefined"
-            ? `${window.location.origin}${nextPath.startsWith("/") ? nextPath : `/${nextPath}`}`
+            ? `${window.location.origin}${nextPath}`
             : nextPath;
         const result = await authClient.sendVerificationEmail({
           email,

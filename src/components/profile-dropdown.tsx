@@ -1,10 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 
 import { getDisplayNameInitials, normalizeAvatarUrl } from "@/lib/utils"
-import { authClient } from "@/lib/auth-client"
+import { signOutToLogin } from "@/lib/sign-out"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,12 +26,10 @@ type ProfileDropdownProps = {
 }
 
 export function ProfileDropdown({ user }: ProfileDropdownProps) {
-  const router = useRouter()
   const avatarUrl = normalizeAvatarUrl(user.image)
 
   const handleSignOut = async () => {
-    await authClient.signOut()
-    router.push("/login")
+    await signOutToLogin()
   }
 
   return (

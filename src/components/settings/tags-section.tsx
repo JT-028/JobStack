@@ -49,7 +49,11 @@ export function TagsSection() {
               <span className="flex items-center gap-2 text-sm">
                 <span
                   className="size-3 rounded-full"
-                  style={{ backgroundColor: tag.color }}
+                  style={{
+                    backgroundColor: /^#[0-9a-fA-F]{6}$/.test(tag.color)
+                      ? tag.color
+                      : "#e60023",
+                  }}
                 />
                 {tag.name}
               </span>

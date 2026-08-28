@@ -66,14 +66,18 @@ export function deriveDarkPalette(light: ModePalette): ModePalette {
   };
 }
 
+function isHexColor(value: unknown): value is string {
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim());
+}
+
 export function isModePalette(value: unknown): value is ModePalette {
   if (!value || typeof value !== "object") return false;
   const v = value as Record<string, unknown>;
   return (
-    typeof v.primary === "string" &&
-    typeof v.accent === "string" &&
-    typeof v.background === "string" &&
-    typeof v.foreground === "string"
+    isHexColor(v.primary) &&
+    isHexColor(v.accent) &&
+    isHexColor(v.background) &&
+    isHexColor(v.foreground)
   );
 }
 
@@ -91,10 +95,10 @@ export function isFlatThemeColors(value: unknown): value is FlatThemeColors & {
   if (!value || typeof value !== "object") return false;
   const v = value as Record<string, unknown>;
   return (
-    typeof v.primary === "string" &&
-    typeof v.accent === "string" &&
-    typeof v.background === "string" &&
-    typeof v.foreground === "string" &&
+    isHexColor(v.primary) &&
+    isHexColor(v.accent) &&
+    isHexColor(v.background) &&
+    isHexColor(v.foreground) &&
     !("light" in v && "dark" in v)
   );
 }
@@ -109,23 +113,33 @@ export function normalizeCustomTheme(raw: unknown): CustomTheme | null {
 
   if (isModePalette(v.light) && isModePalette(v.dark)) {
     return {
-      id: v.id,
-      name: v.name,
-      light: { ...v.light },
-      dark: { ...v.dark },
+      id: v.id.slice(0, 64),
+      name: v.name.trim().slice(0, 40),
+      light: {
+        primary: v.light.primary.trim(),
+        accent: v.light.accent.trim(),
+        background: v.light.background.trim(),
+        foreground: v.light.foreground.trim(),
+      },
+      dark: {
+        primary: v.dark.primary.trim(),
+        accent: v.dark.accent.trim(),
+        background: v.dark.background.trim(),
+        foreground: v.dark.foreground.trim(),
+      },
     };
   }
 
-  if (isFlatThemeColors(v)) {
+  if (isFlatThemeColors(v) && isModePalette(v)) {
     const light: ModePalette = {
-      primary: v.primary,
-      accent: v.accent,
-      background: v.background,
-      foreground: v.foreground,
+      primary: v.primary.trim(),
+      accent: v.accent.trim(),
+      background: v.background.trim(),
+      foreground: v.foreground.trim(),
     };
     return {
-      id: v.id,
-      name: v.name,
+      id: v.id.slice(0, 64),
+      name: v.name.trim().slice(0, 40),
       light,
       dark: deriveDarkPalette(light),
     };

@@ -1,14 +1,18 @@
 import { fail, ok } from "@/lib/api-response";
+import { withApiHandler } from "@/lib/api-route";
 import { db } from "@/lib/db";
+import { enforceUserApiLimit } from "@/lib/rate-limit";
 import { jobTags } from "@/lib/schema";
 import { requireUser } from "@/lib/session";
 import { tagSchema } from "@/lib/validations";
 import { and, asc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
-export async function GET() {
+export const GET = withApiHandler(async () => {
   const user = await requireUser();
   if (!user) return fail("UNAUTHORIZED", "Sign in required", 401);
+  const limited = await enforceUserApiLimit(user.id, "tags:read", { max: 120 });
+  if (limited) return limited;
 
   const tags = await db
     .select()
@@ -17,11 +21,13 @@ export async function GET() {
     .orderBy(asc(jobTags.name));
 
   return ok(tags);
-}
+});
 
-export async function POST(request: NextRequest) {
+export const POST = withApiHandler(async (request: NextRequest) => {
   const user = await requireUser();
   if (!user) return fail("UNAUTHORIZED", "Sign in required", 401);
+  const limited = await enforceUserApiLimit(user.id, "tags:write", { max: 30 });
+  if (limited) return limited;
 
   const json = await request.json().catch(() => null);
   const parsed = tagSchema.safeParse(json);
@@ -47,4 +53,4 @@ export async function POST(request: NextRequest) {
     .returning();
 
   return ok(tag);
-}
+});

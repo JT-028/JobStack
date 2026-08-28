@@ -1,9 +1,11 @@
 import { fail, ok } from "@/lib/api-response";
+import { withApiHandler } from "@/lib/api-route";
 import { db } from "@/lib/db";
+import { enforceUserApiLimit } from "@/lib/rate-limit";
 import { jobApplications } from "@/lib/schema";
 import { requireUser } from "@/lib/session";
 import { JOB_STATUSES } from "@/lib/statuses";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull, lte } from "drizzle-orm";
 import { differenceInCalendarDays, eachWeekOfInterval, format, startOfWeek, subDays } from "date-fns";
 import { NextRequest } from "next/server";
 
@@ -12,31 +14,52 @@ function rate(numerator: number, denominator: number) {
   return Math.round((numerator / denominator) * 1000) / 10;
 }
 
-export async function GET(request: NextRequest) {
+function parseDate(value: string | null): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export const GET = withApiHandler(async (request: NextRequest) => {
   const user = await requireUser();
   if (!user) return fail("UNAUTHORIZED", "Sign in required", 401);
+  const limited = await enforceUserApiLimit(user.id, "stats:read", { max: 60 });
+  if (limited) return limited;
 
   const { searchParams } = request.nextUrl;
   const range = searchParams.get("range") ?? "30";
-  const fromParam = searchParams.get("from");
-  const toParam = searchParams.get("to");
+  const fromParam = parseDate(searchParams.get("from"));
+  const toParam = parseDate(searchParams.get("to"));
 
   const now = new Date();
   let from = subDays(now, range === "7" ? 7 : range === "90" ? 90 : 30);
   let to = now;
-  if (fromParam && toParam) {
-    from = new Date(fromParam);
-    to = new Date(toParam);
+  if (fromParam && toParam && fromParam <= toParam) {
+    from = fromParam;
+    to = toParam;
   }
 
-  const periodMs = to.getTime() - from.getTime();
+  // Cap custom ranges to one year to limit scan cost.
+  const maxSpanMs = 366 * 24 * 60 * 60 * 1000;
+  if (to.getTime() - from.getTime() > maxSpanMs) {
+    from = new Date(to.getTime() - maxSpanMs);
+  }
+
+  const periodMs = Math.max(1, to.getTime() - from.getTime());
   const prevFrom = new Date(from.getTime() - periodMs);
   const prevTo = from;
 
   const rows = await db
     .select()
     .from(jobApplications)
-    .where(and(eq(jobApplications.userId, user.id), isNull(jobApplications.deletedAt)));
+    .where(
+      and(
+        eq(jobApplications.userId, user.id),
+        isNull(jobApplications.deletedAt),
+        gte(jobApplications.createdAt, prevFrom),
+        lte(jobApplications.createdAt, to),
+      ),
+    );
 
   const inRange = rows.filter((row) => {
     const created = row.createdAt.getTime();
@@ -131,4 +154,4 @@ export async function GET(request: NextRequest) {
     bySource,
     responseTime,
   });
-}
+});

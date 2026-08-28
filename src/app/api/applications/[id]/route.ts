@@ -1,12 +1,15 @@
 import {
+  TagOwnershipError,
   ensureTags,
   loadTagsForApplications,
   replaceApplicationTags,
   serializeApplication,
 } from "@/lib/applications";
 import { fail, ok } from "@/lib/api-response";
+import { invalidId, isUuid, withApiHandler } from "@/lib/api-route";
 import { db } from "@/lib/db";
 import { dollarsToCents } from "@/lib/format";
+import { enforceUserApiLimit } from "@/lib/rate-limit";
 import { jobApplications } from "@/lib/schema";
 import { requireUser } from "@/lib/session";
 import { applicationSchema } from "@/lib/validations";
@@ -24,23 +27,35 @@ async function getOwned(userId: string, id: string) {
   return row ?? null;
 }
 
-export async function GET(_request: NextRequest, context: RouteContext) {
+export const GET = withApiHandler(async (_request: NextRequest, context: RouteContext) => {
   const user = await requireUser();
   if (!user) return fail("UNAUTHORIZED", "Sign in required", 401);
+  const limited = await enforceUserApiLimit(user.id, "applications:read", {
+    max: 120,
+  });
+  if (limited) return limited;
 
   const { id } = await context.params;
+  if (!isUuid(id)) return invalidId();
+
   const row = await getOwned(user.id, id);
   if (!row) return fail("NOT_FOUND", "Application not found", 404);
 
   const tags = await loadTagsForApplications([row.id]);
   return ok(serializeApplication(row, tags.get(row.id) ?? []));
-}
+});
 
-export async function PATCH(request: NextRequest, context: RouteContext) {
+export const PATCH = withApiHandler(async (request: NextRequest, context: RouteContext) => {
   const user = await requireUser();
   if (!user) return fail("UNAUTHORIZED", "Sign in required", 401);
+  const limited = await enforceUserApiLimit(user.id, "applications:write", {
+    max: 30,
+  });
+  if (limited) return limited;
 
   const { id } = await context.params;
+  if (!isUuid(id)) return invalidId();
+
   const row = await getOwned(user.id, id);
   if (!row) return fail("NOT_FOUND", "Application not found", 404);
 
@@ -49,7 +64,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const [restored] = await db
       .update(jobApplications)
       .set({ deletedAt: null, updatedAt: new Date() })
-      .where(eq(jobApplications.id, id))
+      .where(and(eq(jobApplications.id, id), eq(jobApplications.userId, user.id)))
       .returning();
     const tags = await loadTagsForApplications([id]);
     return ok(serializeApplication(restored, tags.get(id) ?? []));
@@ -95,32 +110,45 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       priority: input.priority ?? row.priority,
       updatedAt: new Date(),
     })
-    .where(eq(jobApplications.id, id))
+    .where(and(eq(jobApplications.id, id), eq(jobApplications.userId, user.id)))
     .returning();
 
   if (input.tagIds || input.newTags) {
     const createdTagIds = await ensureTags(user.id, input.newTags ?? []);
     const tagIds = [...new Set([...(input.tagIds ?? []), ...createdTagIds])];
-    await replaceApplicationTags(id, tagIds);
+    try {
+      await replaceApplicationTags(id, tagIds, user.id);
+    } catch (error) {
+      if (error instanceof TagOwnershipError) {
+        return fail("FORBIDDEN", error.message, 403, "tagIds");
+      }
+      throw error;
+    }
   }
 
   const tags = await loadTagsForApplications([id]);
   return ok(serializeApplication(updated, tags.get(id) ?? []));
-}
+});
 
-export async function DELETE(_request: NextRequest, context: RouteContext) {
+export const DELETE = withApiHandler(async (_request: NextRequest, context: RouteContext) => {
   const user = await requireUser();
   if (!user) return fail("UNAUTHORIZED", "Sign in required", 401);
+  const limited = await enforceUserApiLimit(user.id, "applications:write", {
+    max: 30,
+  });
+  if (limited) return limited;
 
   const { id } = await context.params;
+  if (!isUuid(id)) return invalidId();
+
   const row = await getOwned(user.id, id);
   if (!row) return fail("NOT_FOUND", "Application not found", 404);
 
   const [deleted] = await db
     .update(jobApplications)
     .set({ deletedAt: new Date(), updatedAt: new Date() })
-    .where(eq(jobApplications.id, id))
+    .where(and(eq(jobApplications.id, id), eq(jobApplications.userId, user.id)))
     .returning();
 
   return ok(serializeApplication(deleted));
-}
+});

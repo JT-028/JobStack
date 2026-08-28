@@ -1,7 +1,8 @@
 /* JobStack — minimal installable PWA service worker */
-const CACHE_VERSION = "jlt-v1";
+const CACHE_VERSION = "jlt-v2";
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
-const APP_SHELL = ["/", "/offline.html", "/icons/icon-192.png", "/icons/icon-512.png"];
+// Do not precache "/" — it is a dynamic auth redirect and must stay network-only.
+const APP_SHELL = ["/offline.html", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -28,22 +29,18 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache authenticated API traffic.
+  // Never cache authenticated API traffic or Next.js RSC/data requests.
   if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/_next/")) return;
+  if (url.searchParams.has("_rsc")) return;
 
-  // Navigations: network-first, offline fallback.
+  // Navigations must be network-only. Caching HTML/RSC documents causes stale
+  // shells after sign-out and broken soft navigations.
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
-          return response;
-        })
-        .catch(async () => {
-          const cached = await caches.match(request);
-          return cached || caches.match("/offline.html");
-        }),
+      fetch(request).catch(async () => {
+        return (await caches.match("/offline.html")) || Response.error();
+      }),
     );
     return;
   }
@@ -54,6 +51,7 @@ self.addEventListener("fetch", (event) => {
       caches.match(request).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
+          if (!response.ok) return response;
           const copy = response.clone();
           caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
           return response;

@@ -16,7 +16,11 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const session = await getSession();
-  if (!session?.user) redirect("/login");
+  if (!session?.user) {
+    // Clear stale cookies so guest-only routes (login/register) do not loop.
+    await auth.api.signOut({ headers: await headers() }).catch(() => undefined);
+    redirect("/login");
+  }
 
   const user = await requireUser();
   if (!user) {

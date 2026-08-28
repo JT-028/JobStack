@@ -145,9 +145,24 @@ export function UsersActionDialog({
           toast.error(passwordResult.error.message ?? "Could not update password");
           return;
         }
+        // Server hook also revokes; call client-side as defense in depth.
+        const revoke = await authClient.admin.revokeUserSessions({
+          userId: currentRow.id,
+        });
+        if (revoke.error) {
+          toast.error(
+            revoke.error.message ??
+              "Password updated, but existing sessions could not be revoked",
+          );
+          return;
+        }
       }
 
-      toast.success("User updated");
+      toast.success(
+        values.password
+          ? "User updated. Their other sessions were signed out."
+          : "User updated",
+      );
     } else {
       const create = await authClient.admin.createUser({
         email: values.email,

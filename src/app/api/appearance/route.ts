@@ -1,7 +1,9 @@
 import { eq } from "drizzle-orm";
 
 import { fail, ok } from "@/lib/api-response";
+import { withApiHandler } from "@/lib/api-route";
 import { db } from "@/lib/db";
+import { enforceUserApiLimit } from "@/lib/rate-limit";
 import { userAppearance, type CustomThemeRecord } from "@/lib/schema";
 import { requireUser } from "@/lib/session";
 import {
@@ -26,17 +28,25 @@ function isActiveThemeValid(
   return customs.some((t) => t.id === activeThemeId);
 }
 
-export async function GET() {
+export const GET = withApiHandler(async () => {
   const user = await requireUser();
   if (!user) return fail("UNAUTHORIZED", "Sign in required", 401);
+  const limited = await enforceUserApiLimit(user.id, "appearance:read", {
+    max: 60,
+  });
+  if (limited) return limited;
 
   const prefs = await getOrCreateAppearance(user.id);
   return ok(prefs);
-}
+});
 
-export async function PATCH(request: Request) {
+export const PATCH = withApiHandler(async (request: Request) => {
   const user = await requireUser();
   if (!user) return fail("UNAUTHORIZED", "Sign in required", 401);
+  const limited = await enforceUserApiLimit(user.id, "appearance:write", {
+    max: 20,
+  });
+  if (limited) return limited;
 
   const json = await request.json().catch(() => null);
   const parsed = appearancePatchSchema.safeParse(json);
@@ -107,4 +117,4 @@ export async function PATCH(request: Request) {
     });
 
   return ok({ activeThemeId: nextActive, customThemes: nextCustoms });
-}
+});

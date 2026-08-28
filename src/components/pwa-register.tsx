@@ -11,9 +11,15 @@ export function PwaRegister() {
     const enableInDev = process.env.NEXT_PUBLIC_ENABLE_SW === "true";
     if (process.env.NODE_ENV !== "production" && !enableInDev) return;
 
-    void navigator.serviceWorker.register("/sw.js").catch((err) => {
-      console.error("[pwa] service worker registration failed", err);
-    });
+    void navigator.serviceWorker
+      .register("/sw.js")
+      .then((registration) => {
+        // Pick up SW fixes (e.g. stop caching navigations) without waiting for a new visit pattern.
+        void registration.update();
+      })
+      .catch((err) => {
+        console.error("[pwa] service worker registration failed", err);
+      });
   }, []);
 
   return null;

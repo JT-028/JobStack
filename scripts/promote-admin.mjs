@@ -19,14 +19,28 @@ if (emails.length === 0) {
 }
 
 const sql = neon(process.env.DATABASE_URL_UNPOOLED);
-const result = await sql`
+
+const promoted = await sql`
   update "user"
   set role = 'admin', updated_at = now()
   where lower(email) = any(${emails})
   returning id, email, role
 `;
 
-console.log(`Promoted ${result.length} user(s) to admin:`);
-for (const row of result) {
+const demoted = await sql`
+  update "user"
+  set role = 'user', updated_at = now()
+  where role = 'admin'
+    and lower(email) <> all(${emails})
+  returning id, email, role
+`;
+
+console.log(`Promoted ${promoted.length} user(s) to admin:`);
+for (const row of promoted) {
+  console.log(`- ${row.email} (${row.id})`);
+}
+
+console.log(`Demoted ${demoted.length} user(s) to user:`);
+for (const row of demoted) {
   console.log(`- ${row.email} (${row.id})`);
 }

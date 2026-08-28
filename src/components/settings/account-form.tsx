@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
+import { MAX_AVATAR_DATA_URL_CHARS } from "@/lib/avatar";
 import { blobToDataUrl } from "@/lib/utils/crop-image";
 import { getDisplayNameInitials, normalizeAvatarUrl } from "@/lib/utils";
 
@@ -28,9 +29,6 @@ export type AccountUser = {
   image: string | null;
   role?: string | null;
 };
-
-/** Max length for data-URL stored in user.image (~300KB binary after base64). */
-const MAX_AVATAR_DATA_URL_CHARS = 400_000;
 
 function roleBadge(role?: string | null) {
   if (role === "admin") {

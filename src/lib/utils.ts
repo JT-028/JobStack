@@ -78,5 +78,14 @@ export function normalizeAvatarUrl(
 ): string | null {
   if (typeof image !== "string") return null;
   const trimmed = image.trim();
-  return trimmed.length > 0 ? trimmed : null;
+  if (!trimmed) return null;
+  // Only allow renderable http(s) / image data URLs (blocks javascript: etc.).
+  if (trimmed.startsWith("data:image/")) return trimmed;
+  try {
+    const protocol = new URL(trimmed).protocol;
+    if (protocol === "http:" || protocol === "https:") return trimmed;
+  } catch {
+    return null;
+  }
+  return null;
 }

@@ -16,11 +16,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { authClient } from "@/lib/auth-client";
+import { signOutToLogin } from "@/lib/sign-out";
 import { normalizeAvatarUrl } from "@/lib/utils";
 import { ChevronsUpDown, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 export function NavUser({
   user,
@@ -28,14 +27,11 @@ export function NavUser({
   user: { name: string; email: string; image?: string | null };
 }) {
   const { isMobile, setOpenMobile } = useSidebar();
-  const router = useRouter();
   const initials = user.name.slice(0, 2).toUpperCase();
   const avatarUrl = normalizeAvatarUrl(user.image);
 
   async function signOut() {
-    await authClient.signOut();
-    router.push("/login");
-    router.refresh();
+    await signOutToLogin();
   }
 
   return (

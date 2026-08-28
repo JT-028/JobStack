@@ -41,18 +41,37 @@ export async function loadTagsForApplications(applicationIds: string[]) {
   return map;
 }
 
+export class TagOwnershipError extends Error {
+  constructor() {
+    super("One or more tags do not belong to this account");
+    this.name = "TagOwnershipError";
+  }
+}
+
 export async function replaceApplicationTags(
   applicationId: string,
   tagIds: string[],
+  userId: string,
 ) {
+  const uniqueIds = [...new Set(tagIds)];
+
   await db
     .delete(jobApplicationTags)
     .where(eq(jobApplicationTags.applicationId, applicationId));
 
-  if (tagIds.length === 0) return;
+  if (uniqueIds.length === 0) return;
+
+  const owned = await db
+    .select({ id: jobTags.id })
+    .from(jobTags)
+    .where(and(eq(jobTags.userId, userId), inArray(jobTags.id, uniqueIds)));
+
+  if (owned.length !== uniqueIds.length) {
+    throw new TagOwnershipError();
+  }
 
   await db.insert(jobApplicationTags).values(
-    tagIds.map((tagId) => ({ applicationId, tagId })),
+    owned.map((tag) => ({ applicationId, tagId: tag.id })),
   );
 }
 
@@ -62,7 +81,7 @@ export async function ensureTags(
 ): Promise<string[]> {
   const created: string[] = [];
   for (const raw of names) {
-    const name = raw.trim();
+    const name = raw.trim().slice(0, 40);
     if (!name) continue;
     const existing = await db
       .select()

@@ -8,6 +8,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { daysElapsed, formatSalaryRange } from "@/lib/format";
+import { isSafeHttpUrl } from "@/lib/safe-redirect";
 import { PRIORITY_LABELS, companyColor } from "@/lib/statuses";
 import type { Application } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -125,12 +126,12 @@ function ApplicationBody({
               <span className="sr-only">Edit</span>
             </Button>
           ) : null}
-          {application.jobUrl ? (
+          {isSafeHttpUrl(application.jobUrl) ? (
             <Button type="button" size="icon-xs" variant="ghost" asChild>
               <a
                 href={application.jobUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 onClick={(event) => event.stopPropagation()}
               >
                 <ExternalLink />

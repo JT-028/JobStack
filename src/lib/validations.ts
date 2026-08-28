@@ -1,14 +1,43 @@
 import { z } from "zod";
 import { JOB_STATUSES } from "./statuses";
 
+const hexColor = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/, "Use a 6-digit hex color, e.g. #2563eb");
+
+const httpUrl = z
+  .string()
+  .url("Enter a valid URL")
+  .refine((value) => {
+    try {
+      const protocol = new URL(value).protocol;
+      return protocol === "http:" || protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "URL must start with http:// or https://");
+
+const optionalHttpUrl = z
+  .union([httpUrl, z.literal("")])
+  .optional();
+
 export const applicationSchema = z
   .object({
-    company: z.string().min(1, "Company name is required"),
-    role: z.string().min(1, "Role title is required"),
-    jobUrl: z.string().url("Enter a valid URL").or(z.literal("")).optional(),
-    location: z.string().optional(),
+    company: z.string().trim().min(1, "Company name is required").max(200),
+    role: z.string().trim().min(1, "Role title is required").max(200),
+    jobUrl: optionalHttpUrl,
+    location: z.string().trim().max(200).optional(),
     status: z.enum(JOB_STATUSES).default("planning"),
-    appliedAt: z.string().optional(),
+    appliedAt: z
+      .string()
+      .optional()
+      .refine(
+        (value) =>
+          value == null ||
+          value === "" ||
+          !Number.isNaN(Date.parse(value)),
+        "Enter a valid date",
+      ),
     salaryMin: z
       .union([z.number(), z.nan(), z.literal("")])
       .optional()
@@ -23,12 +52,12 @@ export const applicationSchema = z
         value === "" || value == null || Number.isNaN(value) ? undefined : value,
       )
       .pipe(z.number().nonnegative().optional()),
-    currency: z.string().default("AUD"),
-    source: z.string().optional(),
-    customSource: z.string().optional(),
+    currency: z.string().trim().max(8).default("AUD"),
+    source: z.string().trim().max(80).optional(),
+    customSource: z.string().trim().max(80).optional(),
     priority: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(2),
-    tagIds: z.array(z.string()).default([]),
-    newTags: z.array(z.string()).default([]),
+    tagIds: z.array(z.uuid()).max(50).default([]),
+    newTags: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
     notes: z.string().max(2000, "Notes must be 2000 characters or fewer").optional(),
   })
   .refine(
@@ -42,12 +71,12 @@ export const applicationSchema = z
 export const statusSchema = z.object({
   status: z.enum(JOB_STATUSES),
   sortOrder: z.number().int().optional(),
-  note: z.string().optional(),
+  note: z.string().trim().max(500).optional(),
 });
 
 export const tagSchema = z.object({
-  name: z.string().min(1, "Tag name is required").max(40),
-  color: z.string().default("#e60023"),
+  name: z.string().trim().min(1, "Tag name is required").max(40),
+  color: hexColor.default("#e60023"),
 });
 
 export const loginSchema = z.object({
@@ -57,10 +86,10 @@ export const loginSchema = z.object({
 
 export const registerSchema = z
   .object({
-    name: z.string().min(1, "Name is required"),
+    name: z.string().min(1, "Name is required").max(100),
     email: z.string().email("Enter a valid email"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
-    confirmPassword: z.string().min(8, "Confirm your password"),
+    password: z.string().min(8, "Password must be at least 8 characters").max(128),
+    confirmPassword: z.string().min(8, "Confirm your password").max(128),
   })
   .refine((value) => value.password === value.confirmPassword, {
     message: "Passwords do not match",
@@ -73,17 +102,13 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z
   .object({
-    password: z.string().min(8, "Password must be at least 8 characters"),
-    confirmPassword: z.string().min(8, "Confirm your password"),
+    password: z.string().min(8, "Password must be at least 8 characters").max(128),
+    confirmPassword: z.string().min(8, "Confirm your password").max(128),
   })
   .refine((value) => value.password === value.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
-
-const hexColor = z
-  .string()
-  .regex(/^#[0-9a-fA-F]{6}$/, "Use a 6-digit hex color, e.g. #2563eb");
 
 const modePaletteSchema = z.object({
   primary: hexColor,

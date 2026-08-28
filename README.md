@@ -62,7 +62,12 @@ cp .env.example .env.local
 
 See `.env.example` for all required variables.
 
-Set `ADMIN_EMAILS` to one or more emails (comma-separated) that should be admins. New signups matching those emails become admins automatically; existing accounts can be promoted with:
+Set `ADMIN_EMAILS` to one or more emails (comma-separated) that should be admins. That list is the source of truth:
+
+- Matching signups become admins automatically
+- On session sync (and via the script below), listed emails are promoted to admin and any other `admin` accounts are demoted to `user`
+- Leave `ADMIN_EMAILS` empty only in local experiments — an empty list skips sync so it cannot wipe every admin
+- Admin impersonation is disabled; resetting a user password from Admin → Users also revokes their sessions
 
 ```bash
 npm run db:promote-admin

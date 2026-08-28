@@ -1,12 +1,15 @@
 import {
+  TagOwnershipError,
   ensureTags,
   loadTagsForApplications,
   replaceApplicationTags,
   serializeApplication,
 } from "@/lib/applications";
 import { fail, ok } from "@/lib/api-response";
+import { withApiHandler } from "@/lib/api-route";
 import { db } from "@/lib/db";
 import { dollarsToCents } from "@/lib/format";
+import { enforceUserApiLimit } from "@/lib/rate-limit";
 import { jobApplications } from "@/lib/schema";
 import { requireUser } from "@/lib/session";
 import { JOB_STATUSES, type JobStatus } from "@/lib/statuses";
@@ -14,14 +17,22 @@ import { applicationSchema } from "@/lib/validations";
 import { and, asc, desc, eq, ilike, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 
-export async function GET(request: NextRequest) {
+function escapeIlike(value: string) {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+export const GET = withApiHandler(async (request: NextRequest) => {
   const user = await requireUser();
   if (!user) return fail("UNAUTHORIZED", "Sign in required", 401);
+  const limited = await enforceUserApiLimit(user.id, "applications:read", {
+    max: 120,
+  });
+  if (limited) return limited;
 
   const { searchParams } = request.nextUrl;
-  const page = Math.max(1, Number(searchParams.get("page") ?? 1));
-  const pageSize = Math.min(1000, Math.max(1, Number(searchParams.get("pageSize") ?? 25)));
-  const search = searchParams.get("search")?.trim() ?? "";
+  const page = Math.max(1, Number(searchParams.get("page") ?? 1) || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(searchParams.get("pageSize") ?? 25) || 25));
+  const search = searchParams.get("search")?.trim().slice(0, 200) ?? "";
   const status = searchParams.get("status");
   const archived = searchParams.get("archived") === "1";
   const sort = searchParams.get("sort") ?? "updatedAt";
@@ -37,12 +48,13 @@ export async function GET(request: NextRequest) {
   }
 
   if (search) {
+    const pattern = `%${escapeIlike(search)}%`;
     filters.push(
       or(
-        ilike(jobApplications.company, `%${search}%`),
-        ilike(jobApplications.role, `%${search}%`),
-        ilike(jobApplications.location, `%${search}%`),
-        ilike(jobApplications.source, `%${search}%`),
+        ilike(jobApplications.company, pattern),
+        ilike(jobApplications.role, pattern),
+        ilike(jobApplications.location, pattern),
+        ilike(jobApplications.source, pattern),
       )!,
     );
   }
@@ -83,11 +95,15 @@ export async function GET(request: NextRequest) {
       pageCount: Math.max(1, Math.ceil(total / pageSize)),
     },
   );
-}
+});
 
-export async function POST(request: NextRequest) {
+export const POST = withApiHandler(async (request: NextRequest) => {
   const user = await requireUser();
   if (!user) return fail("UNAUTHORIZED", "Sign in required", 401);
+  const limited = await enforceUserApiLimit(user.id, "applications:write", {
+    max: 30,
+  });
+  if (limited) return limited;
 
   const json = await request.json().catch(() => null);
   const parsed = applicationSchema.safeParse(json);
@@ -140,7 +156,15 @@ export async function POST(request: NextRequest) {
     })
     .returning();
 
-  await replaceApplicationTags(created.id, tagIds);
+  try {
+    await replaceApplicationTags(created.id, tagIds, user.id);
+  } catch (error) {
+    if (error instanceof TagOwnershipError) {
+      return fail("FORBIDDEN", error.message, 403, "tagIds");
+    }
+    throw error;
+  }
+
   const tags = await loadTagsForApplications([created.id]);
   return ok(serializeApplication(created, tags.get(created.id) ?? []), null);
-}
+});

@@ -1,6 +1,8 @@
 import { loadTagsForApplications, serializeApplication } from "@/lib/applications";
 import { fail, ok } from "@/lib/api-response";
+import { invalidId, isUuid, withApiHandler } from "@/lib/api-route";
 import { db } from "@/lib/db";
+import { enforceUserApiLimit } from "@/lib/rate-limit";
 import { activityLog, jobApplications } from "@/lib/schema";
 import { requireUser } from "@/lib/session";
 import { statusSchema } from "@/lib/validations";
@@ -9,11 +11,17 @@ import { NextRequest } from "next/server";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: NextRequest, context: RouteContext) {
+export const PATCH = withApiHandler(async (request: NextRequest, context: RouteContext) => {
   const user = await requireUser();
   if (!user) return fail("UNAUTHORIZED", "Sign in required", 401);
+  const limited = await enforceUserApiLimit(user.id, "applications:write", {
+    max: 60,
+  });
+  if (limited) return limited;
 
   const { id } = await context.params;
+  if (!isUuid(id)) return invalidId();
+
   const json = await request.json().catch(() => null);
   const parsed = statusSchema.safeParse(json);
   if (!parsed.success) {
@@ -48,7 +56,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         responseAt,
         updatedAt: now,
       })
-      .where(eq(jobApplications.id, id))
+      .where(and(eq(jobApplications.id, id), eq(jobApplications.userId, user.id)))
       .returning();
 
     await tx.insert(activityLog).values({
@@ -64,4 +72,4 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
   const tags = await loadTagsForApplications([id]);
   return ok(serializeApplication(updated, tags.get(id) ?? []));
-}
+});

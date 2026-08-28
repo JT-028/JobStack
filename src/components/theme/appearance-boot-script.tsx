@@ -13,10 +13,19 @@ function contrastingForeground(bgHex: string): string {
   return lum > 0.45 ? "#0a0a0a" : "#fafafa";
 }
 
+function safeHex(value: string, fallback: string): string {
+  return /^#[0-9a-fA-F]{6}$/.test(value.trim()) ? value.trim() : fallback;
+}
+
 function paletteRules(colors: ModePalette): string {
-  const primaryFg = contrastingForeground(colors.primary);
-  const accentFg = contrastingForeground(colors.accent);
-  const { background: bg, foreground: fg, primary, accent } = colors;
+  const background = safeHex(colors.background, "#ffffff");
+  const foreground = safeHex(colors.foreground, "#0a0a0a");
+  const primary = safeHex(colors.primary, "#2563eb");
+  const accent = safeHex(colors.accent, "#dbeafe");
+  const primaryFg = contrastingForeground(primary);
+  const accentFg = contrastingForeground(accent);
+  const bg = background;
+  const fg = foreground;
   return [
     `--background:${bg}`,
     `--foreground:${fg}`,
