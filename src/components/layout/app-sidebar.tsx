@@ -13,8 +13,9 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { JobStackLogo } from "@/components/brand/jobstack-logo";
 import { isAdminRole } from "@/lib/roles";
-import { BarChart3, Briefcase, LayoutGrid, Settings, Table2, Users } from "lucide-react";
+import { BarChart3, LayoutGrid, Settings, Table2, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -56,11 +57,11 @@ export function AppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link href="/dashboard/board">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                  <Briefcase className="size-4" />
+                <div className="flex aspect-square size-8 items-center justify-center overflow-hidden rounded-lg bg-sidebar-primary p-1.5 text-sidebar-primary-foreground">
+                  <JobStackLogo light size={20} />
                 </div>
                 <div className="grid flex-1 text-start text-sm leading-tight">
-                  <span className="truncate font-semibold">Job Logs</span>
+                  <span className="truncate font-semibold">JobStack</span>
                   <span className="truncate text-xs">Application tracker</span>
                 </div>
               </Link>

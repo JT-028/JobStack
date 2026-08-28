@@ -73,7 +73,7 @@ export function StatsDashboard() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `job-logs-stats-${range}.csv`;
+    anchor.download = `jobstack-stats-${range}.csv`;
     anchor.click();
     URL.revokeObjectURL(url);
     toast.success("Stats downloaded");

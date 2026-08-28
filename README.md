@@ -1,4 +1,4 @@
-# Job Logs Tracker
+# JobStack
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js&logoColor=white)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -41,14 +41,14 @@ A Kanban-style job-hunting tracker. Log applications, track results, and see you
 ### Prerequisites
 
 - Node.js ≥ 20
-- A [Neon](https://neon.tech) account with project `job-logs-tracker` set up
+- A [Neon](https://neon.tech) account (Postgres) set up
 - A Google OAuth app (for social login)
 
 ### Installation
 
 ```bash
-git clone https://github.com/JT-028/job-logs-tracker.git
-cd job-logs-tracker
+git clone https://github.com/JT-028/JobStack.git
+cd JobStack
 npm install
 ```
 
@@ -174,7 +174,7 @@ Then set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `NEXT_PUBLIC_GOOGLE_ENA
 ### 4. Import the project in Vercel
 
 1. Open [Vercel](https://vercel.com) → **Add New…** → **Project**.
-2. Import `JT-028/job-logs-tracker` from GitHub.
+2. Import `JT-028/JobStack` from GitHub.
 3. Leave **Root Directory** as `/`. Framework Preset should be **Next.js**.
 4. Build settings (defaults are fine):
    - Install: `npm install`

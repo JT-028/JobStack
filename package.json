@@ -1,5 +1,5 @@
 {
-  "name": "job-logs-tracker",
+  "name": "jobstack",
   "version": "0.1.0",
   "private": true,
   "engines": {
