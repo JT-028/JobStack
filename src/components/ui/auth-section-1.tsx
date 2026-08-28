@@ -1,8 +1,8 @@
 "use client";
 
+import { AuthFieldBox, AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { GrainGradient } from "@paper-design/shaders-react";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
@@ -98,7 +98,8 @@ export default function AuthSectionOne({
   const syncUrl = (nextMode: AuthMode) => {
     const path = nextMode === "signin" ? "/login" : "/register";
     if (typeof window !== "undefined" && window.location.pathname !== path) {
-      window.history.replaceState(null, "", path);
+      // Keep query params (e.g. ?next=) when toggling sign-in / sign-up.
+      window.history.replaceState(null, "", `${path}${window.location.search}`);
     }
   };
 
@@ -184,222 +185,154 @@ export default function AuthSectionOne({
     }
   };
 
+  const modeTabs = (
+    <div
+      className="relative grid grid-cols-2 rounded-lg border border-border bg-muted/40 p-1"
+      role="tablist"
+      aria-label="Authentication mode"
+    >
+      <motion.div
+        className="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-background shadow-sm"
+        initial={false}
+        animate={{ left: mode === "signin" ? 4 : "50%" }}
+        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+      />
+      {(["signin", "signup"] as const).map((value) => (
+        <button
+          key={value}
+          type="button"
+          role="tab"
+          aria-selected={mode === value}
+          onClick={() => switchMode(value)}
+          className={cn(
+            "relative z-10 min-h-10 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+            mode === value ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {value === "signin" ? "Sign in" : "Sign up"}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <section className="min-h-svh bg-background p-3 text-foreground antialiased">
-      <div className="grid min-h-[calc(100svh-1.5rem)] gap-6 lg:grid-cols-[0.94fr_1.06fr]">
-        {/* Form panel */}
-        <div className="flex min-h-[640px] items-start rounded-xl border border-border bg-card px-6 py-10 sm:px-10 lg:min-h-0 lg:px-14 lg:py-20 xl:px-20">
-          <div className="mx-auto w-full max-w-[560px]">
-            <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-              {logo}
-              <span className="text-base font-semibold tracking-tight">{brandName}</span>
-            </div>
+    <AuthShell
+      logo={logo}
+      brandName={brandName}
+      title={copy.title}
+      subtitle={copy.subtitle}
+      sideTitle={copy.sideTitle}
+      header={modeTabs}
+    >
+      {onGoogle ? (
+        <SocialButton
+          icon={<GoogleIcon />}
+          label={mode === "signin" ? "Continue with Google" : "Sign up with Google"}
+          onClick={onGoogle}
+          disabled={submitting}
+        />
+      ) : null}
 
-            <div
-              className="relative mb-8 grid grid-cols-2 rounded-lg border border-border bg-muted/40 p-1"
-              role="tablist"
-              aria-label="Authentication mode"
-            >
-              <motion.div
-                className="absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-md bg-background shadow-sm"
-                initial={false}
-                animate={{ left: mode === "signin" ? 4 : "50%" }}
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+      <div className="my-5 flex items-center gap-4 text-sm font-medium text-muted-foreground lg:my-8">
+        <div className="h-px flex-1 bg-border" />
+        <span>or</span>
+        <div className="h-px flex-1 bg-border" />
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-3 lg:space-y-4">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={mode}
+            initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
+            transition={{ duration: 0.24, ease: "easeOut" }}
+            className="space-y-3 lg:space-y-4"
+          >
+            {mode === "signup" ? (
+              <AuthFieldBox
+                label="Name"
+                type="text"
+                autoComplete="name"
+                value={name}
+                onChange={setName}
+                disabled={submitting}
               />
-              {(["signin", "signup"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === value}
-                  onClick={() => switchMode(value)}
-                  className={cn(
-                    "relative z-10 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                    mode === value ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {value === "signin" ? "Sign in" : "Sign up"}
-                </button>
-              ))}
-            </div>
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`${mode}-heading`}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.22, ease: "easeOut" }}
-              >
-                <h1 className="text-3xl font-medium tracking-[-0.04em] sm:text-4xl lg:text-[42px] lg:leading-[1.05]">
-                  {copy.title}
-                </h1>
-                <p className="mt-3 text-base leading-snug text-muted-foreground sm:text-lg lg:text-xl">
-                  {copy.subtitle}
-                </p>
-              </motion.div>
-            </AnimatePresence>
-
-            {onGoogle ? (
-              <div className="mt-10">
-                <SocialButton
-                  icon={<GoogleIcon />}
-                  label={mode === "signin" ? "Continue with Google" : "Sign up with Google"}
-                  onClick={onGoogle}
-                  disabled={submitting}
-                />
-              </div>
             ) : null}
 
-            <div className="my-8 flex items-center gap-4 text-sm font-medium text-muted-foreground">
-              <div className="h-px flex-1 bg-border" />
-              <span>or</span>
-              <div className="h-px flex-1 bg-border" />
-            </div>
+            <AuthFieldBox
+              label="Email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={setEmail}
+              disabled={submitting}
+            />
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={mode}
-                  initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
-                  transition={{ duration: 0.24, ease: "easeOut" }}
-                  className="space-y-4"
-                >
-                  {mode === "signup" ? (
-                    <FieldBox
-                      label="Name"
-                      type="text"
-                      autoComplete="name"
-                      value={name}
-                      onChange={setName}
-                      disabled={submitting}
-                    />
-                  ) : null}
+            <AuthFieldBox
+              label="Password"
+              type="password"
+              autoComplete={mode === "signin" ? "current-password" : "new-password"}
+              value={password}
+              onChange={setPassword}
+              disabled={submitting}
+            />
 
-                  <FieldBox
-                    label="Email"
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={setEmail}
-                    disabled={submitting}
-                  />
-
-                  <FieldBox
-                    label="Password"
-                    type="password"
-                    autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                    value={password}
-                    onChange={setPassword}
-                    disabled={submitting}
-                  />
-
-                  {mode === "signup" ? (
-                    <FieldBox
-                      label="Confirm password"
-                      type="password"
-                      autoComplete="new-password"
-                      value={confirmPassword}
-                      onChange={setConfirmPassword}
-                      disabled={submitting}
-                    />
-                  ) : null}
-                </motion.div>
-              </AnimatePresence>
-
-              {mode === "signin" ? (
-                <div className="flex justify-end pt-1">
-                  <Link
-                    href="/forgot-password"
-                    className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
-              ) : (
-                <p className="pt-1 text-sm leading-5 text-muted-foreground">
-                  By creating an account, you agree to keep your application data private to your
-                  JobStack workspace.
-                </p>
-              )}
-
-              {error ? <p className="text-sm text-destructive">{error}</p> : null}
-              {info ? <p className="text-sm text-muted-foreground">{info}</p> : null}
-
-              {pendingVerificationEmail && onResendVerification ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  disabled={resending || submitting}
-                  onClick={() => void handleResend()}
-                  className="mt-2 h-11 w-full rounded-[10px] text-sm font-medium"
-                >
-                  {resending ? "Sending…" : "Resend verification email"}
-                </Button>
-              ) : null}
-
-              <Button
-                type="submit"
-                size="lg"
+            {mode === "signup" ? (
+              <AuthFieldBox
+                label="Confirm password"
+                type="password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
                 disabled={submitting}
-                className="mt-4 h-12 w-full rounded-[10px] text-base font-medium"
-              >
-                {submitting ? "Please wait…" : copy.submit}
-              </Button>
-            </form>
+              />
+            ) : null}
+          </motion.div>
+        </AnimatePresence>
+
+        {mode === "signin" ? (
+          <div className="flex justify-end pt-0.5">
+            <Link
+              href="/forgot-password"
+              className="min-h-10 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+            >
+              Forgot password?
+            </Link>
           </div>
-        </div>
+        ) : (
+          <p className="pt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
+            By creating an account, you agree to keep your application data private to your JobStack
+            workspace.
+          </p>
+        )}
 
-        {/* Visual panel — desktop/tablet split only; keeps the form uncluttered on phones */}
-        <div className="relative hidden min-h-0 overflow-hidden rounded-xl bg-black p-8 text-white lg:flex lg:p-12">
-          <GrainGradient
-            speed={1}
-            scale={1}
-            rotation={0}
-            offsetX={0}
-            offsetY={0}
-            softness={0.5}
-            intensity={0.5}
-            noise={0.25}
-            shape="corners"
-            frame={2854.5}
-            colors={["#FFFFFF", "#FC7819", "#FC7819", "#FFFFFF"]}
-            colorBack="#00000000"
-            className="absolute inset-0 bg-black"
-          />
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {info ? <p className="text-sm text-muted-foreground">{info}</p> : null}
 
-          <div className="relative z-10 flex h-full w-full flex-col justify-between">
-            <div className="hidden items-center gap-2.5 lg:flex">
-              {logo}
-              <span className="text-base font-semibold tracking-tight text-white">{brandName}</span>
-            </div>
+        {pendingVerificationEmail && onResendVerification ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            disabled={resending || submitting}
+            onClick={() => void handleResend()}
+            className="mt-1 h-11 w-full rounded-[10px] text-sm font-medium"
+          >
+            {resending ? "Sending…" : "Resend verification email"}
+          </Button>
+        ) : null}
 
-            <AnimatePresence mode="wait">
-              <motion.h2
-                key={`${mode}-side`}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28, ease: "easeOut" }}
-                className="max-w-[620px] pt-8 text-5xl font-medium tracking-[-0.05em] text-white sm:text-6xl lg:pt-10 lg:text-[64px] lg:leading-[0.98] xl:text-[70px]"
-              >
-                {copy.sideTitle}
-              </motion.h2>
-            </AnimatePresence>
-
-            <div className="mb-0 inline-flex max-w-full flex-col gap-2 rounded-[10px] border border-white/25 px-5 py-4 text-base font-medium text-white/85 backdrop-blur-sm xl:mb-24 xl:px-6 xl:text-lg">
-              <span className="text-white">Job search, organized</span>
-              <span className="text-sm font-normal text-white/70 xl:text-base">
-                Board, table, and stats for every application you track.
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+        <Button
+          type="submit"
+          size="lg"
+          disabled={submitting}
+          className="mt-2 h-12 w-full rounded-[10px] text-base font-medium"
+        >
+          {submitting ? "Please wait…" : copy.submit}
+        </Button>
+      </form>
+    </AuthShell>
   );
 }
 
@@ -425,43 +358,6 @@ function SocialButton({
       <span className="shrink-0">{icon}</span>
       <span className="whitespace-nowrap">{label}</span>
     </Button>
-  );
-}
-
-function FieldBox({
-  label,
-  value,
-  onChange,
-  type = "text",
-  autoComplete,
-  disabled,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  type?: string;
-  autoComplete?: string;
-  disabled?: boolean;
-}) {
-  const [focused, setFocused] = useState(false);
-  const showLabel = !focused && value.length === 0;
-
-  return (
-    <label className="flex h-14 items-center justify-between gap-4 rounded-[10px] border border-border bg-background px-5 text-base leading-none transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 xl:text-lg">
-      <input
-        type={type}
-        value={value}
-        disabled={disabled}
-        autoComplete={autoComplete}
-        aria-label={label}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        onChange={(event) => onChange(event.target.value)}
-        className="min-w-0 flex-1 truncate bg-transparent text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-50"
-        placeholder={focused ? label : ""}
-      />
-      {showLabel ? <span className="shrink-0 text-foreground">{label}</span> : null}
-    </label>
   );
 }
 
