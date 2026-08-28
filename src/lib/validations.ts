@@ -1,0 +1,74 @@
+import { z } from "zod";
+import { JOB_STATUSES } from "./statuses";
+
+export const applicationSchema = z
+  .object({
+    company: z.string().min(1, "Company name is required"),
+    role: z.string().min(1, "Role title is required"),
+    jobUrl: z.string().url("Enter a valid URL").or(z.literal("")).optional(),
+    location: z.string().optional(),
+    status: z.enum(JOB_STATUSES).default("planning"),
+    appliedAt: z.string().optional(),
+    salaryMin: z.number().nonnegative().nullable().optional(),
+    salaryMax: z.number().nonnegative().nullable().optional(),
+    currency: z.string().default("AUD"),
+    source: z.string().optional(),
+    customSource: z.string().optional(),
+    priority: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(2),
+    tagIds: z.array(z.string()).default([]),
+    newTags: z.array(z.string()).default([]),
+    notes: z.string().max(2000, "Notes must be 2000 characters or fewer").optional(),
+  })
+  .refine(
+    (value) =>
+      value.salaryMin == null ||
+      value.salaryMax == null ||
+      value.salaryMin <= value.salaryMax,
+    { message: "Minimum salary cannot exceed maximum", path: ["salaryMax"] },
+  );
+
+export const statusSchema = z.object({
+  status: z.enum(JOB_STATUSES),
+  sortOrder: z.number().int().optional(),
+  note: z.string().optional(),
+});
+
+export const tagSchema = z.object({
+  name: z.string().min(1, "Tag name is required").max(40),
+  color: z.string().default("#e60023"),
+});
+
+export const loginSchema = z.object({
+  email: z.string().email("Enter a valid email"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+});
+
+export const registerSchema = z
+  .object({
+    name: z.string().min(1, "Name is required"),
+    email: z.string().email("Enter a valid email"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    confirmPassword: z.string().min(8, "Confirm your password"),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email("Enter a valid email"),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    confirmPassword: z.string().min(8, "Confirm your password"),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export type ApplicationInput = z.infer<typeof applicationSchema>;
+export type StatusInput = z.infer<typeof statusSchema>;
+export type TagInput = z.infer<typeof tagSchema>;

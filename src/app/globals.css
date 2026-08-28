@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+:root {
+  --primary: #e60023;
+  --surface-soft: #fbfbf9;
+  --surface-card: #f6f6f3;
+  --canvas: #ffffff;
+  --ink: #000000;
+  --body: #33332e;
+  --ash: #91918c;
+  --hairline: #dadad3;
+  --success-pale: #c7f0da;
+  --success-deep: #103c25;
+  --error: #9e0a0a;
+  --focus-outer: #435ee5;
+  --label: #62625b;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-surface-soft: var(--surface-soft);
+  --color-surface-card: var(--surface-card);
+  --color-canvas: var(--canvas);
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-ash: var(--ash);
+  --color-hairline: var(--hairline);
+  --color-success-pale: var(--success-pale);
+  --color-success-deep: var(--success-deep);
+  --color-error: var(--error);
+  --color-focus-outer: var(--focus-outer);
+  --color-label: var(--label);
+  --font-sans: var(--font-inter);
+}
+
+html,
+body {
+  background: var(--surface-soft);
+  color: var(--body);
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-inter), Inter, system-ui, sans-serif;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--focus-outer);
+  outline-offset: 2px;
+}
+
+.heading-md {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.body-sm {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--body);
+}
+
+.display-lg {
+  font-size: 2.25rem;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.button-sm {
+  font-size: 0.75rem;
+  line-height: 1;
+  font-weight: 600;
+}
+
+.section-gap {
+  padding-block: 2rem;
+}
+
+@media (min-width: 768px) {
+  .section-gap {
+    padding-block: 3rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .section-gap {
+    padding-block: 4rem;
+  }
+}
