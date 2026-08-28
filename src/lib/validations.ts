@@ -9,8 +9,20 @@ export const applicationSchema = z
     location: z.string().optional(),
     status: z.enum(JOB_STATUSES).default("planning"),
     appliedAt: z.string().optional(),
-    salaryMin: z.number().nonnegative().nullable().optional(),
-    salaryMax: z.number().nonnegative().nullable().optional(),
+    salaryMin: z
+      .union([z.number(), z.nan(), z.literal("")])
+      .optional()
+      .transform((value) =>
+        value === "" || value == null || Number.isNaN(value) ? undefined : value,
+      )
+      .pipe(z.number().nonnegative().optional()),
+    salaryMax: z
+      .union([z.number(), z.nan(), z.literal("")])
+      .optional()
+      .transform((value) =>
+        value === "" || value == null || Number.isNaN(value) ? undefined : value,
+      )
+      .pipe(z.number().nonnegative().optional()),
     currency: z.string().default("AUD"),
     source: z.string().optional(),
     customSource: z.string().optional(),

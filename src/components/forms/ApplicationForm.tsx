@@ -131,7 +131,10 @@ export function ApplicationForm({
             type="number"
             min={0}
             step="1000"
-            {...form.register("salaryMin", { valueAsNumber: true })}
+            {...form.register("salaryMin", {
+              setValueAs: (value) =>
+                value === "" || value == null ? undefined : Number(value),
+            })}
           />
         </Field>
         <Field label="Salary max" error={form.formState.errors.salaryMax?.message}>
@@ -140,7 +143,10 @@ export function ApplicationForm({
             min={0}
             step="1000"
             aria-invalid={!!form.formState.errors.salaryMax}
-            {...form.register("salaryMax", { valueAsNumber: true })}
+            {...form.register("salaryMax", {
+              setValueAs: (value) =>
+                value === "" || value == null ? undefined : Number(value),
+            })}
           />
         </Field>
         <Field label="Currency">

@@ -131,13 +131,8 @@ export function KanbanBoard() {
           onAdd={openCreate}
           onEdit={openEdit}
           onArchive={(application) => remove.mutate(application.id)}
+          onMove={setMoveTarget}
         />
-
-        <div className="fixed right-4 bottom-24 z-30 md:hidden">
-          <Button type="button" size="icon" className="size-12" onClick={openCreate}>
-            +
-          </Button>
-        </div>
 
         <Sheet open={!!moveTarget} onOpenChange={(open) => !open && setMoveTarget(null)}>
           <SheetContent>
@@ -163,19 +158,6 @@ export function KanbanBoard() {
             </div>
           </SheetContent>
         </Sheet>
-
-        <div className="flex flex-wrap gap-2">
-          {columnApps.map((application) => (
-            <Button
-              key={`move-${application.id}`}
-              type="button"
-              variant="outline"
-              onClick={() => setMoveTarget(application)}
-            >
-              Move {application.company}
-            </Button>
-          ))}
-        </div>
 
         <ApplicationDialog
           open={dialogOpen}

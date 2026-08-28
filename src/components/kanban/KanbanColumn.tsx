@@ -15,6 +15,7 @@ type Props = {
   onAdd: () => void;
   onEdit: (application: Application) => void;
   onArchive: (application: Application) => void;
+  onMove?: (application: Application) => void;
 };
 
 export function KanbanColumn({
@@ -24,6 +25,7 @@ export function KanbanColumn({
   onAdd,
   onEdit,
   onArchive,
+  onMove,
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
 
@@ -62,6 +64,7 @@ export function KanbanColumn({
                 disabled={disabled}
                 onEdit={onEdit}
                 onArchive={onArchive}
+                onMove={onMove}
               />
             ))
           )}

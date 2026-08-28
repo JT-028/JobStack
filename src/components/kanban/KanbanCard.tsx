@@ -20,11 +20,15 @@ type Props = {
   disabled?: boolean;
   onEdit: (application: Application) => void;
   onArchive: (application: Application) => void;
+  onMove?: (application: Application) => void;
 };
 
-export function KanbanCard({ application, disabled, onEdit, onArchive }: Props) {
+export function KanbanCard({ application, disabled, onEdit, onArchive, onMove }: Props) {
   const sortable = useSortable({ id: application.id, disabled });
   const days = daysElapsed(application.appliedAt ?? application.createdAt);
+  const dragProps = disabled
+    ? {}
+    : { ...sortable.attributes, ...sortable.listeners };
 
   return (
     <article
@@ -33,8 +37,7 @@ export function KanbanCard({ application, disabled, onEdit, onArchive }: Props) 
         transform: CSS.Transform.toString(sortable.transform),
         transition: sortable.transition,
       }}
-      {...sortable.attributes}
-      {...sortable.listeners}
+      {...dragProps}
       className={cn(
         "group overflow-hidden rounded-2xl bg-surface-card",
         sortable.isDragging && "opacity-60",
@@ -98,6 +101,11 @@ export function KanbanCard({ application, disabled, onEdit, onArchive }: Props) 
                 <ExternalLink />
                 <span className="sr-only">Open job URL</span>
               </a>
+            </Button>
+          ) : null}
+          {onMove ? (
+            <Button type="button" variant="outline" onClick={() => onMove(application)}>
+              Move to…
             </Button>
           ) : null}
           <Button type="button" size="icon" variant="ghost" onClick={() => onArchive(application)}>
