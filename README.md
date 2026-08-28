@@ -18,7 +18,7 @@ A Kanban-style job-hunting tracker. Log applications, track results, and see you
 - **Kanban board** — drag cards between status columns (Planning → Applied → Screening → Interviewing → Offer → Accepted / Rejected / Ghosted)
 - **Table view** — sortable, filterable data table with inline status edits, bulk actions, and CSV export
 - **Stats dashboard** — response rate, offer rate, applications over time, source breakdown, and response time distribution
-- **Auth** — email/password + Google OAuth via Better Auth
+- **Auth** — email/password + Google OAuth via Better Auth (email verification required; branded emails via Resend)
 - **Fully responsive** — Kanban collapses to single-column swipe on mobile; table collapses to card-list view
 
 ## Tech stack
@@ -157,6 +157,8 @@ npm run db:promote-admin
 | `BETTER_AUTH_URL` | Yes | Public origin, e.g. `https://your-app.vercel.app` |
 | `NEXT_PUBLIC_APP_URL` | Yes | Same origin as `BETTER_AUTH_URL` |
 | `ADMIN_EMAILS` | Recommended | Comma-separated admin emails |
+| `RESEND_API_KEY` | Yes (for email auth) | Resend API key for verification + password reset emails |
+| `EMAIL_FROM` | Recommended | e.g. `JobStack <noreply@yourdomain.com>` (dev: `JobStack <onboarding@resend.dev>`) |
 | `DATABASE_URL_UNPOOLED` | No | Only if you migrate from Vercel/CI; prefer migrating locally |
 | `GOOGLE_CLIENT_ID` | Optional | Google OAuth |
 | `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth |

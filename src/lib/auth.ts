@@ -4,6 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins";
 import { sql } from "drizzle-orm";
 import { db } from "./db";
+import { sendPasswordResetEmail, sendVerificationEmail } from "./email/send";
 import { getAdminEmails } from "./roles";
 import * as schema from "./schema";
 
@@ -76,8 +77,27 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    requireEmailVerification: true,
+    // Session is created after the user clicks the verification link
+    // (emailVerification.autoSignInAfterVerification).
+    autoSignIn: false,
     sendResetPassword: async ({ user, url }) => {
-      console.info(`[auth] Password reset for ${user.email}: ${url}`);
+      sendPasswordResetEmail({
+        email: user.email,
+        name: user.name,
+        url,
+      });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      sendVerificationEmail({
+        email: user.email,
+        name: user.name,
+        url,
+      });
     },
   },
   socialProviders:

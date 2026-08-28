@@ -43,7 +43,9 @@ export default function ForgotPasswordPage() {
               setMessage(result.error.message ?? "Unable to send reset email");
               return;
             }
-            setMessage("If that account exists, a reset link was generated. Check the server logs in development.");
+            setMessage(
+              "If that account exists, we sent a password reset link. Check your inbox (and spam folder).",
+            );
           })}
         >
           Continue
