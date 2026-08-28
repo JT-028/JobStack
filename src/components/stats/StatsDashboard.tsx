@@ -1,17 +1,25 @@
 "use client";
 
-import { ApplicationsByStatus } from "@/components/stats/ApplicationsByStatus";
-import { ApplicationsOverTime } from "@/components/stats/ApplicationsOverTime";
-import { ResponseRateCard } from "@/components/stats/ResponseRateCard";
-import { SourceBreakdown } from "@/components/stats/SourceBreakdown";
+import { Main } from "@/components/layout/main";
+import { OverviewChart } from "@/components/stats/OverviewChart";
+import { RecentApplications } from "@/components/stats/RecentApplications";
+import { StatsAnalytics } from "@/components/stats/StatsAnalytics";
 import { StatsOverview } from "@/components/stats/StatsOverview";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStats } from "@/hooks/useStats";
-import { useState } from "react";
+import { Download } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
 
 const RANGES = [
   { id: "7", label: "Last 7" },
@@ -24,7 +32,6 @@ export function StatsDashboard() {
   const [range, setRange] = useState<(typeof RANGES)[number]["id"]>("30");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const isMobile = useMediaQuery("(max-width: 767px)");
   const { data, isLoading } = useStats(
     range === "custom" ? "30" : range,
     range === "custom" ? from : undefined,
@@ -32,65 +39,182 @@ export function StatsDashboard() {
   );
   const showSkeleton = isLoading && !data;
 
+  const rangeLabel = useMemo(() => {
+    if (range === "custom" && from && to) return `${from} → ${to}`;
+    if (range === "custom") return "Custom range";
+    return `Last ${range} days`;
+  }, [from, range, to]);
+
+  function handleDownload() {
+    if (!data) {
+      toast.error("Stats are still loading");
+      return;
+    }
+
+    const lines = [
+      "metric,value",
+      `range,${rangeLabel}`,
+      `total,${data.totals.total}`,
+      `active,${data.totals.active}`,
+      `responseRate,${data.totals.responseRate}`,
+      `offerRate,${data.totals.offerRate}`,
+      "",
+      "status,count",
+      ...data.byStatus.map((item) => `${item.status},${item.count}`),
+      "",
+      "week,count",
+      ...data.overTime.map((item) => `${item.week},${item.count}`),
+      "",
+      "source,count",
+      ...data.bySource.map((item) => `${item.source},${item.count}`),
+    ];
+
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `job-logs-stats-${range}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    toast.success("Stats downloaded");
+  }
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap gap-2">
-        {RANGES.map((item) => (
-          <Button
-            key={item.id}
-            type="button"
-            size="sm"
-            variant={range === item.id ? "default" : "outline"}
-            onClick={() => setRange(item.id)}
-          >
-            {item.label}
+    <Main>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 space-y-2">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Stats</h1>
+          <p className="text-sm text-muted-foreground">
+            See how your search is converting over time.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {RANGES.map((item) => (
+            <Button
+              key={item.id}
+              type="button"
+              size="sm"
+              variant={range === item.id ? "default" : "outline"}
+              onClick={() => setRange(item.id)}
+            >
+              {item.label}
+            </Button>
+          ))}
+          <Button type="button" size="sm" onClick={handleDownload}>
+            <Download data-icon="inline-start" />
+            Download
           </Button>
-        ))}
+        </div>
       </div>
 
       {range === "custom" ? (
-        <div className="flex flex-wrap gap-3">
+        <div className="mb-4 flex flex-wrap gap-3">
           <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
           <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
         </div>
       ) : null}
 
-      {showSkeleton ? (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Card key={index} className="p-4">
-                <Skeleton className="mb-3 h-4 w-24" />
-                <Skeleton className="h-8 w-16" />
-              </Card>
-            ))}
-          </div>
-          {isMobile ? null : (
-            <div className="grid gap-4 xl:grid-cols-2">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <Card key={index} className="p-4">
-                  <Skeleton className="mb-4 h-5 w-40" />
-                  <Skeleton className="h-48 w-full rounded-lg" />
+      <Tabs defaultValue="overview" className="space-y-4">
+        <div className="w-full overflow-x-auto pb-2">
+          <TabsList>
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="analytics">Analytics</TabsTrigger>
+            <TabsTrigger value="reports" disabled>
+              Reports
+            </TabsTrigger>
+            <TabsTrigger value="notifications" disabled>
+              Notifications
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        <TabsContent value="overview" className="space-y-4">
+          {showSkeleton ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <Card key={index}>
+                    <CardHeader className="pb-2">
+                      <Skeleton className="h-4 w-24" />
+                    </CardHeader>
+                    <CardContent>
+                      <Skeleton className="h-8 w-16" />
+                      <Skeleton className="mt-2 h-3 w-28" />
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-7">
+                <Card className="col-span-1 lg:col-span-4">
+                  <CardHeader>
+                    <Skeleton className="h-5 w-28" />
+                  </CardHeader>
+                  <CardContent>
+                    <Skeleton className="h-[350px] w-full rounded-lg" />
+                  </CardContent>
                 </Card>
-              ))}
-            </div>
+                <Card className="col-span-1 lg:col-span-3">
+                  <CardHeader>
+                    <Skeleton className="h-5 w-36" />
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    {Array.from({ length: 5 }).map((_, index) => (
+                      <Skeleton key={index} className="h-10 w-full" />
+                    ))}
+                  </CardContent>
+                </Card>
+              </div>
+            </>
+          ) : data ? (
+            <>
+              <StatsOverview totals={data.totals} />
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-7">
+                <Card className="col-span-1 lg:col-span-4">
+                  <CardHeader>
+                    <CardTitle>Overview</CardTitle>
+                    <CardDescription>
+                      Applications submitted across {rangeLabel.toLowerCase()}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="ps-2">
+                    <OverviewChart data={data.overTime} />
+                  </CardContent>
+                </Card>
+                <Card className="col-span-1 lg:col-span-3">
+                  <CardHeader>
+                    <CardTitle>Recent applications</CardTitle>
+                    <CardDescription>
+                      Latest updates across your pipeline
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <RecentApplications />
+                  </CardContent>
+                </Card>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">No stats yet.</p>
           )}
-        </>
-      ) : data ? (
-        <>
-          <StatsOverview totals={data.totals} />
-          {isMobile ? null : (
-            <div className="grid gap-4 xl:grid-cols-2">
-              <ApplicationsOverTime data={data.overTime} />
-              <ApplicationsByStatus data={data.byStatus} />
-              <SourceBreakdown data={data.bySource} />
-              <ResponseRateCard data={data.responseTime} />
-            </div>
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-4">
+          {showSkeleton ? (
+            <Card>
+              <CardHeader>
+                <Skeleton className="h-5 w-40" />
+              </CardHeader>
+              <CardContent>
+                <Skeleton className="h-[300px] w-full rounded-lg" />
+              </CardContent>
+            </Card>
+          ) : data ? (
+            <StatsAnalytics data={data} />
+          ) : (
+            <p className="text-sm text-muted-foreground">No analytics yet.</p>
           )}
-        </>
-      ) : (
-        <p className="text-sm text-muted-foreground">No stats yet.</p>
-      )}
-    </div>
+        </TabsContent>
+      </Tabs>
+    </Main>
   );
 }
