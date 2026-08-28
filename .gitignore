@@ -21,7 +21,8 @@ dist/
 .neon
 
 # ─── Database ───────────────────────────────────────────────────
-drizzle/meta/
+# Keep drizzle/ SQL + meta/journal in git (schema history, not secrets).
+# Do NOT ignore drizzle/ — only ignore local DB dumps if you add them.
 
 # ─── OS artifacts ───────────────────────────────────────────────
 .DS_Store

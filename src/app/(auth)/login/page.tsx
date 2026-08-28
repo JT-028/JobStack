@@ -17,7 +17,6 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [error, setError] = useState<string | null>(null);
-  const googleEnabled = Boolean(process.env.NEXT_PUBLIC_GOOGLE_ENABLED);
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
@@ -68,20 +67,16 @@ function LoginForm() {
           type="button"
           variant="outline"
           className="w-full"
-          onClick={() =>
-            authClient.signIn.social({
+          onClick={() => {
+            setError(null);
+            void authClient.signIn.social({
               provider: "google",
               callbackURL: searchParams.get("next") || "/dashboard/board",
-            })
-          }
+            });
+          }}
         >
           Continue with Google
         </Button>
-        {!googleEnabled ? (
-          <p className="text-center text-xs text-muted-foreground">
-            Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.local.
-          </p>
-        ) : null}
         <p className="text-center text-sm text-muted-foreground">
           Need an account?{" "}
           <Link href="/register" className="text-foreground underline">

@@ -10,6 +10,32 @@ import * as schema from "./schema";
 const googleId = process.env.GOOGLE_CLIENT_ID;
 const googleSecret = process.env.GOOGLE_CLIENT_SECRET;
 
+function assertAuthUrlConfig() {
+  const betterAuthUrl = (process.env.BETTER_AUTH_URL ?? "").replace(/\/$/, "");
+  const publicAppUrl = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "");
+
+  if (!betterAuthUrl) {
+    console.error(
+      "[auth] BETTER_AUTH_URL is missing. For local Better Auth set it to http://localhost:3000 (same origin as the Next.js app).",
+    );
+    return;
+  }
+
+  if (/neonauth\.|\/auth$/i.test(betterAuthUrl) && !betterAuthUrl.includes("localhost")) {
+    console.error(
+      "[auth] BETTER_AUTH_URL looks like a Neon Auth / hosted auth URL. This app uses Better Auth inside Next.js, so BETTER_AUTH_URL must be your app origin (e.g. http://localhost:3000), not a neonauth host.",
+    );
+  }
+
+  if (publicAppUrl && betterAuthUrl !== publicAppUrl) {
+    console.error(
+      `[auth] BETTER_AUTH_URL (${betterAuthUrl}) must match NEXT_PUBLIC_APP_URL (${publicAppUrl}). Mismatched values break /api/auth/* (often as 404).`,
+    );
+  }
+}
+
+assertAuthUrlConfig();
+
 let adminEmailsPromoted = false;
 
 export async function promoteAdminEmails() {
@@ -27,7 +53,17 @@ export async function promoteAdminEmails() {
   );
 }
 
+const appOrigin = (process.env.BETTER_AUTH_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "")
+  .replace(/\/$/, "");
+const vercelOrigin = process.env.VERCEL_URL
+  ? `https://${process.env.VERCEL_URL.replace(/^https?:\/\//, "")}`
+  : "";
+
 export const auth = betterAuth({
+  baseURL: appOrigin || undefined,
+  trustedOrigins: [appOrigin, vercelOrigin, process.env.NEXT_PUBLIC_APP_URL]
+    .filter(Boolean)
+    .map((origin) => origin!.replace(/\/$/, "")),
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
